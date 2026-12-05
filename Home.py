@@ -67,6 +67,49 @@ st.markdown("""
     border-color: #C29A4B !important;
     opacity: 1 !important;
 }
+/* ── Aspeto premium ─────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+html, body, [class*="css"], .stApp { font-family: 'Inter', sans-serif; }
+.stApp {
+    background: radial-gradient(1200px 600px at 80% -10%, #14355A 0%, #0A1628 55%) !important;
+}
+h1 { font-weight: 800 !important; letter-spacing: -0.5px; }
+h2, h3 { font-weight: 700 !important; letter-spacing: -0.2px; }
+/* Navegação lateral: ícones dourados, secções discretas, item ativo destacado */
+[data-testid="stSidebarNav"] span[data-testid="stIconMaterial"],
+[data-testid="stSidebarNav"] [data-testid="stSidebarNavLink"] span[class*="Icon"] {
+    color: #C29A4B !important;
+}
+[data-testid="stSidebarNavLink"] {
+    border-radius: 10px !important;
+    margin: 2px 0 !important;
+    padding: 6px 10px !important;
+    transition: background 0.15s ease;
+}
+[data-testid="stSidebarNavLink"]:hover { background: rgba(194,154,75,0.12) !important; }
+[data-testid="stSidebarNavLink"][aria-current="page"] {
+    background: rgba(194,154,75,0.20) !important;
+    border-left: 3px solid #C29A4B;
+    font-weight: 700 !important;
+}
+[data-testid="stSidebarNavSeparator"],
+[data-testid="stSidebarNav"] header {
+    color: #8FA3B2 !important;
+    text-transform: uppercase;
+    font-size: 0.68rem !important;
+    letter-spacing: 1.6px;
+    font-weight: 700 !important;
+}
+/* Cartões e blocos com cantos suaves e sombra */
+div[data-testid="stMetric"],
+div[data-testid="stExpander"] {
+    border-radius: 14px !important;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.22);
+}
+button[kind="primary"] { border-radius: 12px !important; font-weight: 700 !important; }
+/* Barra superior (idioma + conta) mais discreta */
+.stMainBlockContainer { padding-top: 2.2rem !important; }
+
 /* Dropdown do idioma: garantir espaço suficiente para abrir sem cortar. */
 [data-baseweb="popover"] {
     max-height: 70vh !important;
@@ -83,17 +126,21 @@ ul[role="listbox"] {
 if "lang" not in st.session_state:
     st.session_state["lang"] = "🇵🇹 Português"
 
-st.sidebar.markdown("### 🌐 Language")
-lang = st.sidebar.selectbox(
-    "", LINGUAS,
-    index=LINGUAS.index(st.session_state["lang"]),
-    label_visibility="collapsed",
-    key="lang_selector"
-)
-st.session_state["lang"] = lang
-
+auth.sync_google_login()
 auth.refresh_plan()
-auth.render_login_widget_top_right()
+
+# Barra superior: idioma + conta, sempre visíveis no canto superior direito
+_, _c_lang, _c_login = st.columns([5, 1.6, 1.4])
+with _c_lang:
+    lang = st.selectbox(
+        "Language", LINGUAS,
+        index=LINGUAS.index(st.session_state["lang"]),
+        label_visibility="collapsed",
+        key="lang_selector"
+    )
+st.session_state["lang"] = lang
+with _c_login:
+    auth.render_login_widget_top_right(in_container=True)
 
 n = NOMES_PAGINAS[lang]
 
@@ -153,18 +200,28 @@ SECOES = {
     "🇪🇸 Español":   ["Empezar", "Mis finanzas", "Invertir", "Mercado e Informe"],
 }[lang]
 
+def _sem_emoji(texto):
+    """Tira o emoji inicial do título ("👋 Início" -> "Início"); o ícone passa a ser Material."""
+    partes = texto.split(" ", 1)
+    return partes[1] if len(partes) == 2 and not partes[0][0].isalnum() else texto
+
+
+def _pagina(ficheiro, titulo, icone, **kw):
+    return st.Page(ficheiro, title=_sem_emoji(titulo), icon=f":material/{icone}:", **kw)
+
+
 PAGINAS = {
-    "boasvindas": st.Page("pages/11_BoasVindas.py", title=n["boasvindas"], default=True),
-    "precos":     st.Page("pages/10_Precos.py", title=n["precos"]),
-    "orcamento":  st.Page("pages/8_Orcamento.py", title=n["orcamento"]),
-    "objetivos":  st.Page("pages/9_Objetivos.py", title=n["objetivos"]),
-    "patrimonio": st.Page("pages/7_patrimonio.py", title=PATRIMONIO[lang]),
-    "analise":    st.Page("pages/12_Analise_Acao.py", title=ANALISE_ACAO[lang]),
-    "carteira":   st.Page("pages/13_Carteira.py", title=CARTEIRA[lang]),
-    "simular":    st.Page("pages/14_Simular_Comparar.py", title=SIMULAR[lang]),
-    "noticias":   st.Page("pages/5_Noticias.py", title=n["noticias"]),
-    "exportar":   st.Page("pages/6_Exportar.py", title=EXPORTAR[lang]),
-    "legal":      st.Page("pages/15_Legal.py", title=LEGAL[lang]),
+    "boasvindas": _pagina("pages/11_BoasVindas.py", n["boasvindas"], "home", default=True),
+    "precos":     _pagina("pages/10_Precos.py", n["precos"], "workspace_premium"),
+    "orcamento":  _pagina("pages/8_Orcamento.py", n["orcamento"], "receipt_long"),
+    "objetivos":  _pagina("pages/9_Objetivos.py", n["objetivos"], "flag"),
+    "patrimonio": _pagina("pages/7_patrimonio.py", PATRIMONIO[lang], "account_balance_wallet"),
+    "analise":    _pagina("pages/12_Analise_Acao.py", ANALISE_ACAO[lang], "query_stats"),
+    "carteira":   _pagina("pages/13_Carteira.py", CARTEIRA[lang], "pie_chart"),
+    "simular":    _pagina("pages/14_Simular_Comparar.py", SIMULAR[lang], "science"),
+    "noticias":   _pagina("pages/5_Noticias.py", n["noticias"], "newspaper"),
+    "exportar":   _pagina("pages/6_Exportar.py", EXPORTAR[lang], "description"),
+    "legal":      _pagina("pages/15_Legal.py", LEGAL[lang], "gavel"),
 }
 # Disponível para st.page_link nas outras páginas (ex.: botão "Próximo passo")
 st.session_state["_paginas"] = PAGINAS

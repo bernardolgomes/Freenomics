@@ -30,21 +30,25 @@ Deno.serve(async (req) => {
     const s = event.data.object;
     const userId = s.client_reference_id;
     if (userId) {
+      // Utilizadores com Google têm o email como referência; os outros, o id do Supabase Auth
+      const isGoogle = userId.includes("@");
       await supabase
-        .from("profiles")
+        .from(isGoogle ? "oauth_profiles" : "profiles")
         .update({ plan: "premium", stripe_customer_id: s.customer })
-        .eq("id", userId)
+        .eq(isGoogle ? "email" : "id", isGoogle ? userId.toLowerCase() : userId)
         .neq("plan", "admin");
     }
   }
 
   if (event.type === "customer.subscription.deleted") {
     const sub = event.data.object;
-    await supabase
-      .from("profiles")
-      .update({ plan: "free" })
-      .eq("stripe_customer_id", sub.customer)
-      .neq("plan", "admin");
+    for (const tabela of ["profiles", "oauth_profiles"]) {
+      await supabase
+        .from(tabela)
+        .update({ plan: "free" })
+        .eq("stripe_customer_id", sub.customer)
+        .neq("plan", "admin");
+    }
   }
 
   return new Response(JSON.stringify({ received: true }), {

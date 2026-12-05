@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freenomics — Money, mindset, freedom</title>
+<meta name="description" content="European investing, made simple. Learn on the Freenomics channel, then plan, track and test your money in the Freenomics app.">
+<meta property="og:title" content="Freenomics — Money, mindset, freedom">
+<meta property="og:description" content="European investing, made simple. Budget, goals, portfolio and simulator in one app.">
+<meta property="og:image" content="logo.png">
+<meta name="theme-color" content="#0A1628">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap">
+<script>
+/* ============================================================
+   CONFIGURAÇÃO — muda só isto
+   APP_URL: o endereço da tua app Streamlit (ex.: "https://freenomics.streamlit.app")
+   Enquanto estiver vazio, os botões da app levam à secção de preços.
+   ============================================================ */
+window.FREENOMICS = {
+  APP_URL: "",
+  YOUTUBE: "https://www.youtube.com/@Free-nomics",
+  TIKTOK: "https://www.tiktok.com/@freenomics_",
+  INSTAGRAM: "https://www.instagram.com/freenomics_",
+  LINKTREE: "https://linktr.ee/freenomics_"
+};
+</script>
+<style>
+:root{
+  --navy:#0A1628; --navy2:#0E2236; --card:#0E2A3D; --card2:#1A2F4A; --line:#1F3550; --line2:#2A3F52;
+  --text:#FAF8F3; --muted:#C8D3DA; --teal:#4FB8C4; --gold:#C29A4B; --cream:#FAF8F3; --ink:#33404F;
+  --grad:linear-gradient(160deg,#2FAABF 0%,#336A9E 100%);
+  --display:'Archivo',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--navy);color:var(--text);font-family:var(--body);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:var(--text)} a:hover{color:var(--teal)}
+img{display:block;max-width:100%}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 28px;border-radius:999px;text-decoration:none;font-weight:700;font-size:17px;border:2px solid transparent;transition:transform .15s ease,background .15s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn-gold{background:var(--gold);color:var(--navy)} .btn-gold:hover{color:var(--navy);background:#D2AC5E}
+.btn-ghost{border-color:var(--text);color:var(--text)} .btn-ghost:hover{background:rgba(250,248,243,.08);color:var(--text)}
+.btn-dark{background:var(--navy);color:var(--cream)} .btn-dark:hover{color:var(--cream);background:#13243A}
+.eyebrow{font-weight:700;font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+h1,h2,h3{font-family:var(--display);margin:0}
+h2{font-weight:900;font-size:clamp(36px,5vw,60px);line-height:1.02;letter-spacing:-.03em}
+section{scroll-margin-top:84px}
+
+/* NAV */
+header{position:sticky;top:0;z-index:20;background:rgba(10,22,40,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav{max-width:1200px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text)}
+.brand img{width:42px;height:42px;border-radius:10px}
+.brand span{font-family:var(--display);font-weight:800;font-size:25px;letter-spacing:-.01em}
+.navlinks{display:flex;flex-wrap:wrap;gap:6px 28px;font-weight:600;font-size:16px}
+.navlinks a{text-decoration:none}
+.navright{display:flex;align-items:center;gap:14px}
+.navright .login{text-decoration:none;font-weight:700;font-size:16px}
+.navright .btn{min-height:46px;padding:0 22px;font-size:16px}
+.lang{position:relative}
+.lang select{appearance:none;-webkit-appearance:none;background:transparent;color:var(--text);border:1px solid var(--line2);border-radius:999px;min-height:44px;padding:0 34px 0 14px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.lang select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.lang select option{background:var(--card2);color:var(--text)}
+.lang svg{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none}
+@media (max-width:860px){.navlinks{order:3;width:100%;justify-content:center}}
+@media (max-width:480px){.navright .login{display:none}.navright .btn{padding:0 16px;font-size:15px}}
+.navright .btn{white-space:nowrap}
+@media (max-width:640px){.mock-side{display:none}}
+
+/* HERO */
+.hero{padding:92px 0 60px;text-align:center;background:radial-gradient(ellipse 70% 60% at 50% 0%,#13304A 0%,var(--navy) 70%)}
+.hero .wrap{display:flex;flex-direction:column;align-items:center;gap:28px;max-width:1080px}
+.slogan{font-weight:700;font-size:13px;letter-spacing:.22em;color:var(--muted);padding-bottom:10px;border-bottom:1px solid var(--gold)}
+.hero h1{font-weight:900;font-size:clamp(46px,8.4vw,116px);line-height:.98;letter-spacing:-.035em}
+.hero h1 span{display:block}
+.hero h1 .accent{color:var(--teal)}
+.hero p{margin:0;max-width:700px;font-size:clamp(18px,2vw,22px);font-weight:500;color:var(--muted)}
+.hero .ctas{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
+.hero .ctas .btn{min-height:56px;font-size:18px}
+.hero .note{font-size:14px;color:var(--muted)}
+
+/* MOCKUP */
+.mock-band{max-width:1240px;margin:0 auto;padding:0 24px}
+.mock-outer{background:var(--grad);border-radius:32px 32px 0 0;padding:clamp(20px,5vw,64px) clamp(14px,5vw,64px) 0}
+.mock{background:var(--navy);border-radius:22px 22px 0 0;padding:18px;display:flex;flex-wrap:wrap;gap:18px;border:1px solid var(--line2);border-bottom:0}
+.mock-side{flex:1 1 220px;background:var(--card2);border-radius:16px;padding:20px 16px;display:flex;flex-direction:column;gap:4px;font-size:15px}
+.mock-side .logo{display:flex;align-items:center;gap:10px;padding:0 8px 14px}
+.mock-side .logo img{width:32px;height:32px;border-radius:8px}
+.mock-side .logo span{font-weight:700;color:var(--teal)}
+.mock-side .tag{font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--muted);text-align:center;padding:6px 0 12px;border-bottom:1px solid var(--gold);margin-bottom:8px}
+.mock-side .sec{font-size:12px;font-weight:700;color:var(--muted);padding:8px 10px 2px;text-transform:uppercase;letter-spacing:.06em}
+.mock-side .it{padding:9px 12px}
+.mock-side .on{border-radius:10px;background:var(--navy);font-weight:600}
+.mock-main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px;padding:6px 4px 22px}
+.mock-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.mock-head h3{font-weight:800;font-size:24px}
+.pill{font-size:13px;font-weight:600;color:var(--muted);padding:6px 12px;border:1px solid var(--line2);border-radius:999px}
+.kpis{display:flex;flex-wrap:wrap;gap:14px}
+.kpi{flex:1 1 190px;background:var(--card2);border-radius:14px;padding:18px}
+.kpi .l{font-size:14px;color:var(--muted)}
+.kpi .v{font-family:var(--display);font-weight:800;font-size:30px}
+.kpi.gold{border:1px solid var(--gold)} .kpi.gold .v{color:var(--gold)} .kpi .v.teal{color:var(--teal)}
+.chart{background:var(--card2);border-radius:14px;padding:18px 18px 10px}
+.chart .l{font-size:14px;color:var(--muted)}
+.chart svg{display:block;width:100%;height:170px}
+.legend{display:flex;gap:18px;font-size:13px;padding-top:4px}
+
+/* PILLARS */
+.pillars{background:var(--cream);color:var(--navy);padding:40px 0}
+.pillars .wrap{display:flex;flex-wrap:wrap;gap:28px}
+.pillar{flex:1 1 230px;display:flex;gap:14px;align-items:flex-start}
+.pillar .ic{flex:none;width:44px;height:44px;border-radius:12px;background:var(--navy);display:flex;align-items:center;justify-content:center}
+.pillar b{display:block;font-size:17px}
+.pillar span{font-size:15px;color:var(--ink)}
+
+/* FEATURES */
+.features{padding:104px 0}
+.sec-head{max-width:760px;display:flex;flex-direction:column;gap:16px;margin-bottom:48px}
+.sec-head p{margin:0;font-size:19px;color:var(--muted)}
+.grid{display:flex;flex-wrap:wrap;gap:18px}
+.feat{flex:1 1 320px;background:var(--card);border:1px solid var(--line2);border-radius:20px;padding:28px;display:flex;flex-direction:column;gap:12px}
+.feat .ic{width:48px;height:48px;border-radius:14px;background:var(--grad);display:flex;align-items:center;justify-content:center}
+.feat h3{font-weight:800;font-size:22px}
+.feat p{margin:0;color:var(--muted);font-size:16px}
+
+/* PRICING */
+.pricing{padding:96px 0;background:var(--navy2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.pricing .head{text-align:center;display:flex;flex-direction:column;gap:14px;align-items:center;margin-bottom:48px}
+.pricing .head h2 .accent{color:var(--teal)}
+.pricing .head p{margin:0;font-size:19px;color:var(--muted);max-width:620px}
+.plans{display:flex;flex-wrap:wrap;gap:20px;align-items:stretch}
+.plan{position:relative;flex:1 1 300px;border-radius:24px;padding:34px;display:flex;flex-direction:column;gap:20px;border:1px solid var(--line2);background:var(--navy)}
+.plan.pro{border:2px solid var(--gold);background:var(--card2)}
+.plan .name{font-weight:700;font-size:18px}
+.plan .price{font-family:var(--display);font-weight:900;font-size:54px;letter-spacing:-.03em}
+.plan.pro .price{color:var(--gold)}
+.plan .per{font-size:17px;color:var(--muted)}
+.plan ul{margin:0;padding:0 0 0 20px;display:flex;flex-direction:column;gap:8px;font-size:16px;color:#E4E9ED}
+.plan .lock{font-size:14px;color:var(--muted)}
+.plan .btn{margin-top:auto;width:100%}
+.badge{position:absolute;top:-14px;right:24px;padding:5px 12px;border-radius:999px;background:var(--gold);color:var(--navy);font-weight:800;font-size:13px}
+
+/* VIDEOS */
+.videos{padding:104px 0}
+.videos .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:40px}
+.videos .top .btn{min-height:48px;padding:0 22px;font-size:16px}
+.vid{flex:1 1 340px;text-decoration:none;color:var(--text);display:flex;flex-direction:column;gap:12px}
+.thumb{position:relative;aspect-ratio:16/9;border-radius:16px;background:#EDEBE6;overflow:hidden;padding:22px;display:flex;flex-direction:column;justify-content:center;transition:transform .15s ease}
+.vid:hover .thumb{transform:scale(1.015)}
+.thumb img{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:8px}
+.thumb .t{font-family:var(--display);font-weight:900;font-size:clamp(24px,2.6vw,30px);line-height:1;letter-spacing:-.02em;text-transform:uppercase;max-width:75%;color:var(--navy)}
+.thumb .t span{display:block;color:#1E6F8A}
+.thumb .len{position:absolute;right:12px;bottom:12px;padding:3px 8px;border-radius:6px;background:var(--navy);color:#fff;font-size:13px;font-weight:700}
+.vid .title{font-weight:700;font-size:18px;line-height:1.3}
+
+/* SHOP */
+.shop{padding:96px 0;background:var(--cream);color:var(--navy)}
+.shop .eyebrow{color:#8A6A2C}
+.shop .sec-head p{color:var(--ink)}
+.tee{flex:1 1 300px;background:#fff;border:1px solid #E2DED4;border-radius:22px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.tee .art{aspect-ratio:1/1;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.tee .art svg{width:78%;height:auto}
+.tee .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tee .nm{font-weight:700;font-size:18px}
+.tee .sub{font-size:15px;color:#4A5563}
+.tee .pr{font-family:var(--display);font-weight:800;font-size:18px}
+.tee .btn{width:100%;min-height:48px}
+
+/* FOLLOW */
+.follow{padding:104px 0}
+.follow-box{max-width:900px;margin:0 auto;background:var(--grad);color:#fff;border-radius:32px;padding:clamp(32px,6vw,72px);display:flex;flex-direction:column;align-items:center;text-align:center;gap:20px}
+.follow-box h2{font-size:clamp(34px,5vw,56px)}
+.follow-box p{margin:0;font-size:19px;max-width:560px}
+.follow-box .socials{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.follow-box .btn{min-height:52px}
+.follow-box .btn-dark:hover{color:#fff}
+
+/* FOOTER */
+footer{border-top:1px solid var(--line);padding:56px 0 40px}
+footer .cols{display:flex;flex-wrap:wrap;justify-content:space-between;gap:32px}
+footer .about{display:flex;flex-direction:column;gap:12px;max-width:360px}
+footer .about p{margin:0;color:var(--muted);font-size:16px}
+footer .links{display:flex;flex-wrap:wrap;gap:48px;font-size:16px}
+footer .links div{display:flex;flex-direction:column;gap:8px}
+footer .links b{color:var(--gold)}
+footer .links a{text-decoration:none}
+footer .bottom{border-top:1px solid var(--line);margin-top:36px;padding-top:22px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<header>
+<nav aria-label="Main">
+  <a class="brand" href="#top"><img src="logo.png" alt="" width="42" height="42"><span>Freenomics</span></a>
+  <div class="navlinks">
+    <a href="#app" data-i18n="nav.app">The App</a>
+    <a href="#pricing" data-i18n="nav.pricing">Pricing</a>
+    <a href="#videos" data-i18n="nav.videos">Videos</a>
+    <a href="#shop" data-i18n="nav.shop">Shop</a>
+  </div>
+  <div class="navright">
+    <div class="lang">
+      <label for="lang" class="sr-only" data-i18n="nav.language">Language</label>
+      <select id="lang">
+        <option value="en">EN · English</option>
+        <option value="pt">PT · Português</option>
+        <option value="fr">FR · Français</option>
+        <option value="de">DE · Deutsch</option>
+        <option value="es">ES · Español</option>
+      </select>
+      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+    </div>
+    <a class="login" href="#pricing" data-app data-i18n="nav.login">Log in →</a>
+    <a class="btn btn-gold" href="#pricing" data-app data-i18n="nav.start">Start free</a>
+  </div>
+</nav>
+</header>
+
+<main>
+<section class="hero" id="top">
+  <div class="wrap">
+    <div class="slogan">MONEY · MINDSET · FREEDOM</div>
+    <h1><span data-i18n="hero.t1">Your money.</span><span class="accent" data-i18n="hero.t2">Your freedom.</span></h1>
+    <p data-i18n="hero.sub">European investing, made simple. Learn on the channel, then plan, track and test your money in the Freenomics app — step by step, toward financial freedom.</p>
+    <div class="ctas">
+      <a class="btn btn-gold" href="#pricing" data-app data-i18n="hero.cta1">Try the app free</a>
+      <a class="btn btn-ghost" href="https://www.youtube.com/@Free-nomics" data-link="YOUTUBE" target="_blank" rel="noopener">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>
+        <span data-i18n="hero.cta2">Watch on YouTube</span>
+      </a>
+    </div>
+    <div class="note" data-i18n="hero.note">No card needed · 5 languages · Your data stays in your browser</div>
+  </div>
+</section>
+
+<div class="mock-band" aria-label="App preview">
+  <div class="mock-outer">
+    <div class="mock">
+      <div class="mock-side" aria-hidden="true">
+        <div class="logo"><img src="logo.png" alt=""><span>Freenomics</span></div>
+        <div class="tag">MONEY · MINDSET · FREEDOM</div>
+        <div class="sec" data-i18n="mock.myfin">My finances</div>
+        <div class="it on" data-i18n="mock.budget">Budget</div>
+        <div class="it" data-i18n="mock.goals">Goals</div>
+        <div class="it" data-i18n="mock.networth">Net Worth</div>
+        <div class="sec" data-i18n="mock.invest">Invest</div>
+        <div class="it" data-i18n="mock.stock">Stock Analysis</div>
+        <div class="it" data-i18n="mock.portfolio">Portfolio</div>
+        <div class="it" data-i18n="mock.simulate">Simulate &amp; Compare</div>
+      </div>
+      <div class="mock-main">
+        <div class="mock-head"><h3 data-i18n="mock.budget">Budget</h3><span class="pill" data-i18n="mock.example">Example data</span></div>
+        <div class="kpis">
+          <div class="kpi"><div class="l" data-i18n="mock.income">Monthly income</div><div class="v" data-i18n="mock.incomeV">€2,150</div></div>
+          <div class="kpi"><div class="l" data-i18n="mock.rate">Savings rate</div><div class="v teal">24%</div></div>
+          <div class="kpi gold"><div class="l" data-i18n="mock.can">Can invest / month</div><div class="v">€380</div></div>
+        </div>
+        <div class="chart">
+          <div class="l" data-i18n="mock.proj">Projected portfolio · 20 years</div>
+          <svg role="img" aria-label="Example projected portfolio growth chart" viewBox="0 0 700 170" preserveAspectRatio="none">
+            <defs><linearGradient id="fillg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4FB8C4" stop-opacity=".35"/><stop offset="1" stop-color="#4FB8C4" stop-opacity="0"/></linearGradient></defs>
+            <path d="M0 160 C120 155 220 145 320 128 C420 110 520 80 600 55 C640 42 670 32 700 22 L700 170 L0 170 Z" fill="url(#fillg)"/>
+            <path d="M0 160 C120 155 220 145 320 128 C420 110 520 80 600 55 C640 42 670 32 700 22" fill="none" stroke="#4FB8C4" stroke-width="3"/>
+            <path d="M0 160 L700 112" fill="none" stroke="#C29A4B" stroke-width="2" stroke-dasharray="6 6"/>
+          </svg>
+          <div class="legend"><span style="color:#4FB8C4" data-i18n="mock.invested">● Invested</span><span style="color:#C29A4B" data-i18n="mock.contrib">● Contributions only</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="pillars" aria-label="Why Freenomics"><div class="wrap" id="pillars"></div></section>
+
+<section class="features" id="app">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow" data-i18n="app.eyebrow">The Freenomics app</div>
+      <h2 data-i18n="app.title">Your compass for every money decision.</h2>
+      <p data-i18n="app.sub">Find your savings rate, see how long each goal takes, and test your portfolio before you commit — without spreadsheets or jargon.</p>
+    </div>
+    <div class="grid" id="features"></div>
+  </div>
+</section>
+
+<section class="pricing" id="pricing">
+  <div class="wrap">
+    <div class="head">
+      <h2><span data-i18n="price.t1">Start free.</span> <span class="accent" data-i18n="price.t2">Go Premium when you're ready.</span></h2>
+      <p data-i18n="price.sub">Explore every page for free. Premium unlocks full results and report exports. Cancel anytime, no commitment.</p>
+    </div>
+    <div class="plans">
+      <div class="plan">
+        <div class="name" data-i18n="free.name">Free</div>
+        <div><span class="price">€0</span><span class="per" data-i18n="free.per"> forever</span></div>
+        <ul data-list="free.items"></ul>
+        <div class="lock" data-i18n="free.lock">Detailed results and exports are locked.</div>
+        <a class="btn btn-ghost" href="#pricing" data-app data-i18n="free.cta">Start free</a>
+      </div>
+      <div class="plan pro">
+        <div class="name">Premium</div>
+        <div><span class="price" data-i18n="prem.price">€4.99</span><span class="per" data-i18n="prem.per"> / month</span></div>
+        <ul data-list="prem.items"></ul>
+        <a class="btn btn-gold" href="#pricing" data-app data-i18n="prem.cta">Subscribe monthly</a>
+      </div>
+      <div class="plan pro">
+        <span class="badge" data-i18n="year.badge">Save 33%</span>
+        <div class="name" data-i18n="year.name">Premium Yearly</div>
+        <div><span class="price" data-i18n="year.price">€39.99</span><span class="per" data-i18n="year.per"> / year</span></div>
+        <ul data-list="year.items"></ul>
+        <a class="btn btn-gold" href="#pricing" data-app data-i18n="year.cta">Subscribe yearly</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="videos" id="videos">
+  <div class="wrap">
+    <div class="top">
+      <div style="display:flex;flex-direction:column;gap:12px;max-width:700px">
+        <div class="eyebrow" data-i18n="vid.eyebrow">On the channel</div>
+        <h2 data-i18n="vid.title">Learn it free. Every week.</h2>
+      </div>
+      <a class="btn btn-ghost" href="https://www.youtube.com/@Free-nomics/videos" target="_blank" rel="noopener" data-i18n="vid.all">All videos →</a>
+    </div>
+    <div class="grid" id="videolist"></div>
+  </div>
+</section>
+
+<section class="shop" id="shop">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="eyebrow" data-i18n="shop.eyebrow">Merch · coming soon</div>
+      <h2 data-i18n="shop.title">Wear the mindset.</h2>
+      <p data-i18n="shop.sub">Tees for people who'd rather compound than consume.</p>
+    </div>
+    <div class="grid" id="tees"></div>
+  </div>
+</section>
+
+<section class="follow" id="follow">
+  <div class="wrap">
+    <div class="follow-box">
+      <h2 data-i18n="fol.title">Be first to know.</h2>
+      <p data-i18n="fol.sub">Merch drops, new app features and new videos — follow Freenomics so you don't miss them.</p>
+      <div class="socials">
+        <a class="btn btn-dark" href="https://www.youtube.com/@Free-nomics" data-link="YOUTUBE" target="_blank" rel="noopener">YouTube</a>
+        <a class="btn btn-dark" href="https://www.tiktok.com/@freenomics_" data-link="TIKTOK" target="_blank" rel="noopener">TikTok</a>
+        <a class="btn btn-dark" href="https://www.instagram.com/freenomics_" data-link="INSTAGRAM" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div class="about">
+        <a class="brand" href="#top"><img src="logo.png" alt="" width="40" height="40"><span>Freenomics</span></a>
+        <p data-i18n="foot.tag">Money, mindset and financial freedom. European investing, made simple.</p>
+      </div>
+      <div class="links">
+        <div><b data-i18n="foot.explore">Explore</b><a href="#app" data-i18n="nav.app">The App</a><a href="#pricing" data-i18n="nav.pricing">Pricing</a><a href="#videos" data-i18n="nav.videos">Videos</a><a href="#shop" data-i18n="nav.shop">Shop</a></div>
+        <div><b data-i18n="foot.follow">Follow</b><a href="https://www.youtube.com/@Free-nomics" data-link="YOUTUBE" target="_blank" rel="noopener">YouTube</a><a href="https://www.tiktok.com/@freenomics_" data-link="TIKTOK" target="_blank" rel="noopener">TikTok</a><a href="https://www.instagram.com/freenomics_" data-link="INSTAGRAM" target="_blank" rel="noopener">Instagram</a><a href="https://linktr.ee/freenomics_" data-link="LINKTREE" target="_blank" rel="noopener">Linktree</a></div>
+        <div><b data-i18n="foot.legal">Legal</b><a href="#pricing" data-app data-i18n="foot.terms">Terms &amp; Privacy</a></div>
+      </div>
+    </div>
+    <div class="bottom">
+      <span>© <span id="year">2026</span> Freenomics</span>
+      <span data-i18n="foot.disc">Freenomics is an educational tool. It does not constitute financial, tax or investment advice.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var C = window.FREENOMICS;
+
+  /* Ícones (traço) */
+  var ICON = {
+    shield:'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
+    globe:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+    lang:'M4 5h8M8 3v2M6 5c0 4 3 7 6 8M10 5c-1 4-4 7-6 8M13 21l4-10 4 10M14.5 17h5',
+    bars:'M4 20V10M10 20V4M16 20v-7M22 20H2',
+    lines:'M3 6h18M3 12h18M3 18h12',
+    target:'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8',
+    search:'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M21 21l-5-5',
+    compare:'M8 4v16M16 4v16M4 8h8M12 16h8',
+    trend:'M4 18l5-6 4 3 7-9M15 6h5v5',
+    cal:'M4 6h16v14H4zM4 10h16M9 3v4M15 3v4',
+    risk:'M12 3l9 16H3zM12 10v4M12 17v.5',
+    doc:'M6 3h9l4 4v14H6zM14 3v5h5M9 14h7M9 17h5'
+  };
+  var PILLAR_ICONS = ['shield','globe','lang','bars'];
+  var FEATURE_ICONS = ['lines','target','bars','search','compare','trend','cal','risk','doc'];
+
+  /* Vídeos: títulos reais do canal (ficam em inglês) */
+  var VIDEOS = [
+    {title:'Why Accumulating ETFs Might Be Smarter in Europe', a:'Europeans should', b:'know this', len:'8:54'},
+    {title:'Dividend vs Growth Stocks', a:'Most people', b:'choose wrong', len:'9:16'},
+    {title:'Dividend Explained for Beginners — Everything You Need to Know', a:'Get paid', b:'forever', len:'13:48'},
+    {title:'Why Everything Changes After 20k', a:'First', b:'€20K', len:'12:20'},
+    {title:'The Biggest Investing Mistakes to Avoid in 2026', a:'Avoid', b:'this', len:'10:54'},
+    {title:'Best Brokers in Europe to Start Investing in 2026', a:'Best brokers', b:'in 2026', len:'8:39'}
+  ];
+  var TEES = [
+    {name:'Money · Mindset · Freedom', l1:'MONEY · MINDSET', l2:'FREEDOM', bg:'#E8ECF1', shirt:'#0A1628', ink:'#FAF8F3', ink2:'#C29A4B'},
+    {name:'ACC > DIST', l1:'ACC > DIST', l2:'', bg:'#F1E9D8', shirt:'#FFFFFF', ink:'#0A1628', ink2:'#0A1628'},
+    {name:'Stay Invested', l1:'STAY', l2:'INVESTED.', bg:'#DCEFF2', shirt:'#336A9E', ink:'#FFFFFF', ink2:'#FFFFFF'}
+  ];
+
+  /* ===================== TRADUÇÕES ===================== */
+  var T = {
+  en:{
+    'nav.app':'The App','nav.pricing':'Pricing','nav.videos':'Videos','nav.shop':'Shop','nav.login':'Log in →','nav.start':'Start free','nav.language':'Language',
+    'hero.t1':'Your money.','hero.t2':'Your freedom.',
+    'hero.sub':'European investing, made simple. Learn on the channel, then plan, track and test your money in the Freenomics app — step by step, toward financial freedom.',
+    'hero.cta1':'Try the app free','hero.cta2':'Watch on YouTube','hero.note':'No card needed · 5 languages · Your data stays in your browser',
+    'mock.myfin':'My finances','mock.budget':'Budget','mock.goals':'Goals','mock.networth':'Net Worth','mock.invest':'Invest','mock.stock':'Stock Analysis','mock.portfolio':'Portfolio','mock.simulate':'Simulate & Compare',
+    'mock.example':'Example data','mock.income':'Monthly income','mock.incomeV':'€2,150','mock.rate':'Savings rate','mock.can':'Can invest / month','mock.proj':'Projected portfolio · 20 years','mock.invested':'● Invested','mock.contrib':'● Contributions only',
+    pillars:[['Privacy first','Your financial data stays in your browser. Never on our servers.'],['Built for Europe','UCITS ETFs, euro-first numbers, European brokers.'],['5 languages','Português, English, Français, Deutsch, Español.'],['Clarity, not jargon','Simple numbers and charts for real decisions.']],
+    'app.eyebrow':'The Freenomics app','app.title':'Your compass for every money decision.','app.sub':'Find your savings rate, see how long each goal takes, and test your portfolio before you commit — without spreadsheets or jargon.',
+    features:[['Budget','Find your savings rate and how much you can actually invest each month.'],['Goals','See how long each goal takes under different scenarios.'],['Net Worth','Assets, savings and debts in one number that moves with you.'],['Stock Analysis','Look up a company and understand the key numbers behind it.'],['Portfolio & Comparator','Analyze your holdings and compare portfolios side by side.'],['Simulator','Test monthly investing over 10, 20 or 30 years and watch compounding work.'],['Dividends','Track what your assets pay and when.'],['Risk & News','Understand volatility and follow the news that matters for your assets.'],['Export Report','Take your full analysis with you as PDF or Excel.']],
+    'price.t1':'Start free.','price.t2':"Go Premium when you're ready.",'price.sub':'Explore every page for free. Premium unlocks full results and report exports. Cancel anytime, no commitment.',
+    'free.name':'Free','free.per':' forever','free.items':['Access to every calculator and page','Enter your own budget, goals and portfolio','Preview of charts and results'],'free.lock':'Detailed results and exports are locked.','free.cta':'Start free',
+    'prem.price':'€4.99','prem.per':' / month','prem.items':['Full results on every page','PDF and Excel report exports','Unlimited portfolio comparator','Full goal simulations and scenarios'],'prem.cta':'Subscribe monthly',
+    'year.badge':'Save 33%','year.name':'Premium Yearly','year.price':'€39.99','year.per':' / year','year.items':['Everything in monthly Premium','Works out at €3.33/month','One payment a year, no surprises'],'year.cta':'Subscribe yearly',
+    'vid.eyebrow':'On the channel','vid.title':'Learn it free. Every week.','vid.all':'All videos →',
+    'shop.eyebrow':'Merch · coming soon','shop.title':'Wear the mindset.','shop.sub':"Tees for people who'd rather compound than consume.",'shop.tee':'Organic cotton tee','shop.price':'Soon','shop.cta':'Notify me',
+    'fol.title':'Be first to know.','fol.sub':"Merch drops, new app features and new videos — follow Freenomics so you don't miss them.",
+    'foot.tag':'Money, mindset and financial freedom. European investing, made simple.','foot.explore':'Explore','foot.follow':'Follow','foot.legal':'Legal','foot.terms':'Terms & Privacy',
+    'foot.disc':'Freenomics is an educational tool. It does not constitute financial, tax or investment advice.'
+  },
+  pt:{
+    'nav.app':'A App','nav.pricing':'Preços','nav.videos':'Vídeos','nav.shop':'Loja','nav.login':'Entrar →','nav.start':'Começar grátis','nav.language':'Idioma',
+    'hero.t1':'O teu dinheiro.','hero.t2':'A tua liberdade.',
+    'hero.sub':'Investir na Europa, de forma simples. Aprende no canal e depois planeia, acompanha e testa o teu dinheiro na app Freenomics — passo a passo, rumo à liberdade financeira.',
+    'hero.cta1':'Experimenta a app grátis','hero.cta2':'Ver no YouTube','hero.note':'Sem cartão · 5 idiomas · Os teus dados ficam no teu browser',
+    'mock.myfin':'As minhas finanças','mock.budget':'Orçamento','mock.goals':'Objetivos','mock.networth':'Património','mock.invest':'Investir','mock.stock':'Análise de Ação','mock.portfolio':'Carteira','mock.simulate':'Simular e Comparar',
+    'mock.example':'Dados de exemplo','mock.income':'Rendimento mensal','mock.incomeV':'€2.150','mock.rate':'Taxa de poupança','mock.can':'Podes investir / mês','mock.proj':'Carteira projetada · 20 anos','mock.invested':'● Investido','mock.contrib':'● Só contribuições',
+    pillars:[['Privacidade primeiro','Os teus dados financeiros ficam no teu browser. Nunca nos nossos servidores.'],['Feito para a Europa','ETFs UCITS, valores em euros, corretoras europeias.'],['5 idiomas','Português, English, Français, Deutsch, Español.'],['Clareza, sem jargão','Números e gráficos simples para decisões reais.']],
+    'app.eyebrow':'A app Freenomics','app.title':'A tua bússola para cada decisão financeira.','app.sub':'Descobre a tua taxa de poupança, vê quanto tempo falta para cada objetivo e testa a tua carteira antes de investires — sem folhas de Excel nem jargão.',
+    features:[['Orçamento','Descobre a tua taxa de poupança e quanto podes realmente investir por mês.'],['Objetivos','Vê quanto tempo falta para cada objetivo em vários cenários.'],['Património','Ativos, poupanças e dívidas num só número que evolui contigo.'],['Análise de Ação','Pesquisa uma empresa e percebe os números que importam.'],['Carteira e Comparador','Analisa os teus investimentos e compara carteiras lado a lado.'],['Simulador','Testa investir todos os meses durante 10, 20 ou 30 anos e vê os juros compostos a trabalhar.'],['Dividendos','Acompanha o que os teus ativos pagam e quando.'],['Risco e Notícias','Percebe a volatilidade e segue as notícias que importam para os teus ativos.'],['Exportar Relatório','Leva a tua análise contigo em PDF ou Excel.']],
+    'price.t1':'Começa grátis.','price.t2':'Passa a Premium quando quiseres.','price.sub':'Explora todas as páginas gratuitamente. O Premium desbloqueia os resultados completos e a exportação de relatórios. Cancela quando quiseres, sem fidelização.',
+    'free.name':'Gratuito','free.per':' para sempre','free.items':['Acesso a todas as calculadoras e páginas','Preenche o teu orçamento, objetivos e carteira','Pré-visualização dos gráficos e resultados'],'free.lock':'Os resultados detalhados e a exportação ficam bloqueados.','free.cta':'Começar grátis',
+    'prem.price':'€4,99','prem.per':' / mês','prem.items':['Resultados completos em todas as páginas','Exportação de relatórios em PDF e Excel','Comparador de carteiras ilimitado','Simulações e cenários de objetivos completos'],'prem.cta':'Subscrever mensal',
+    'year.badge':'Poupa 33%','year.name':'Premium Anual','year.price':'€39,99','year.per':' / ano','year.items':['Tudo o que está no Premium mensal','Equivale a €3,33/mês','1 pagamento por ano, sem surpresas'],'year.cta':'Subscrever anual',
+    'vid.eyebrow':'No canal','vid.title':'Aprende grátis. Todas as semanas.','vid.all':'Todos os vídeos →',
+    'shop.eyebrow':'Merch · em breve','shop.title':'Veste a mentalidade.','shop.sub':'T-shirts para quem prefere juros compostos a gastos compulsivos.','shop.tee':'T-shirt de algodão orgânico','shop.price':'Em breve','shop.cta':'Avisa-me',
+    'fol.title':'Sê o primeiro a saber.','fol.sub':'Novo merch, novas funcionalidades da app e novos vídeos — segue o Freenomics para não perderes nada.',
+    'foot.tag':'Dinheiro, mentalidade e liberdade financeira. Investir na Europa, de forma simples.','foot.explore':'Explorar','foot.follow':'Seguir','foot.legal':'Legal','foot.terms':'Termos e Privacidade',
+    'foot.disc':'O Freenomics é uma ferramenta educativa. Não constitui aconselhamento financeiro, fiscal ou de investimento.'
+  },
+  fr:{
+    'nav.app':"L'App",'nav.pricing':'Tarifs','nav.videos':'Vidéos','nav.shop':'Boutique','nav.login':'Connexion →','nav.start':'Commencer gratuitement','nav.language':'Langue',
+    'hero.t1':'Ton argent.','hero.t2':'Ta liberté.',
+    'hero.sub':"Investir en Europe, tout simplement. Apprends sur la chaîne, puis planifie, suis et teste ton argent dans l'app Freenomics — étape par étape, vers la liberté financière.",
+    'hero.cta1':"Essaie l'app gratuitement",'hero.cta2':'Regarder sur YouTube','hero.note':'Sans carte bancaire · 5 langues · Tes données restent dans ton navigateur',
+    'mock.myfin':'Mes finances','mock.budget':'Budget','mock.goals':'Objectifs','mock.networth':'Patrimoine','mock.invest':'Investir','mock.stock':"Analyse d'Action",'mock.portfolio':'Portefeuille','mock.simulate':'Simuler et Comparer',
+    'mock.example':"Données d'exemple",'mock.income':'Revenu mensuel','mock.incomeV':'2 150 €','mock.rate':"Taux d'épargne",'mock.can':'Investissable / mois','mock.proj':'Portefeuille projeté · 20 ans','mock.invested':'● Investi','mock.contrib':'● Apports seuls',
+    pillars:[['La confidentialité d’abord','Tes données financières restent dans ton navigateur. Jamais sur nos serveurs.'],["Pensé pour l'Europe",'ETF UCITS, chiffres en euros, courtiers européens.'],['5 langues','Português, English, Français, Deutsch, Español.'],['De la clarté, pas de jargon','Des chiffres et graphiques simples pour de vraies décisions.']],
+    'app.eyebrow':"L'app Freenomics",'app.title':'Ta boussole pour chaque décision financière.','app.sub':"Trouve ton taux d'épargne, vois combien de temps prend chaque objectif et teste ton portefeuille avant d'investir — sans tableurs ni jargon.",
+    features:[['Budget',"Trouve ton taux d'épargne et ce que tu peux vraiment investir chaque mois."],['Objectifs','Vois combien de temps prend chaque objectif selon plusieurs scénarios.'],['Patrimoine','Actifs, épargne et dettes en un seul chiffre qui évolue avec toi.'],["Analyse d'Action",'Recherche une entreprise et comprends les chiffres clés.'],['Portefeuille et Comparateur','Analyse tes positions et compare des portefeuilles côte à côte.'],['Simulateur','Teste un investissement mensuel sur 10, 20 ou 30 ans et regarde les intérêts composés agir.'],['Dividendes','Suis ce que tes actifs versent, et quand.'],['Risque et Actualités','Comprends la volatilité et suis les actualités qui comptent pour tes actifs.'],['Exporter le Rapport','Emporte ton analyse complète en PDF ou Excel.']],
+    'price.t1':'Commence gratuitement.','price.t2':'Passe à Premium quand tu veux.','price.sub':"Explore toutes les pages gratuitement. Premium débloque les résultats complets et l'export de rapports. Résiliable à tout moment, sans engagement.",
+    'free.name':'Gratuit','free.per':' pour toujours','free.items':['Accès à toutes les calculatrices et pages','Saisis ton budget, tes objectifs et ton portefeuille','Aperçu des graphiques et résultats'],'free.lock':"Les résultats détaillés et l'export sont verrouillés.",'free.cta':'Commencer gratuitement',
+    'prem.price':'4,99 €','prem.per':' / mois','prem.items':['Résultats complets sur toutes les pages','Export de rapports en PDF et Excel','Comparateur de portefeuilles illimité',"Simulations et scénarios d'objectifs complets"],'prem.cta':"S'abonner au mois",
+    'year.badge':'Économise 33%','year.name':'Premium Annuel','year.price':'39,99 €','year.per':' / an','year.items':['Tout le Premium mensuel','Soit 3,33 €/mois','1 paiement par an, sans surprise'],'year.cta':"S'abonner à l'année",
+    'vid.eyebrow':'Sur la chaîne','vid.title':'Apprends gratuitement. Chaque semaine.','vid.all':'Toutes les vidéos →',
+    'shop.eyebrow':'Merch · bientôt','shop.title':"Porte l'état d'esprit.",'shop.sub':'Des t-shirts pour ceux qui préfèrent les intérêts composés à la consommation.','shop.tee':'T-shirt en coton bio','shop.price':'Bientôt','shop.cta':'Me prévenir',
+    'fol.title':'Sois le premier informé.',"fol.sub":"Nouveau merch, nouvelles fonctionnalités et nouvelles vidéos — suis Freenomics pour ne rien manquer.",
+    'foot.tag':'Argent, mentalité et liberté financière. Investir en Europe, tout simplement.','foot.explore':'Explorer','foot.follow':'Suivre','foot.legal':'Mentions légales','foot.terms':'Conditions et Confidentialité',
+    'foot.disc':"Freenomics est un outil éducatif. Il ne constitue pas un conseil financier, fiscal ou d'investissement."
+  },
+  de:{
+    'nav.app':'Die App','nav.pricing':'Preise','nav.videos':'Videos','nav.shop':'Shop','nav.login':'Anmelden →','nav.start':'Kostenlos starten','nav.language':'Sprache',
+    'hero.t1':'Dein Geld.','hero.t2':'Deine Freiheit.',
+    'hero.sub':'Investieren in Europa, einfach erklärt. Lerne auf dem Kanal und plane, verfolge und teste dein Geld dann in der Freenomics-App — Schritt für Schritt zur finanziellen Freiheit.',
+    'hero.cta1':'App kostenlos testen','hero.cta2':'Auf YouTube ansehen','hero.note':'Keine Karte nötig · 5 Sprachen · Deine Daten bleiben in deinem Browser',
+    'mock.myfin':'Meine Finanzen','mock.budget':'Budget','mock.goals':'Ziele','mock.networth':'Vermögen','mock.invest':'Investieren','mock.stock':'Aktienanalyse','mock.portfolio':'Portfolio','mock.simulate':'Simulieren & Vergleichen',
+    'mock.example':'Beispieldaten','mock.income':'Monatseinkommen','mock.incomeV':'2.150 €','mock.rate':'Sparquote','mock.can':'Investierbar / Monat','mock.proj':'Prognose Portfolio · 20 Jahre','mock.invested':'● Investiert','mock.contrib':'● Nur Einzahlungen',
+    pillars:[['Datenschutz zuerst','Deine Finanzdaten bleiben in deinem Browser. Nie auf unseren Servern.'],['Für Europa gemacht','UCITS-ETFs, Zahlen in Euro, europäische Broker.'],['5 Sprachen','Português, English, Français, Deutsch, Español.'],['Klarheit statt Fachjargon','Einfache Zahlen und Diagramme für echte Entscheidungen.']],
+    'app.eyebrow':'Die Freenomics-App','app.title':'Dein Kompass für jede Geldentscheidung.','app.sub':'Finde deine Sparquote, sieh, wie lange jedes Ziel dauert, und teste dein Portfolio, bevor du investierst — ohne Tabellen und Fachjargon.',
+    features:[['Budget','Finde deine Sparquote und wie viel du wirklich jeden Monat investieren kannst.'],['Ziele','Sieh, wie lange jedes Ziel in verschiedenen Szenarien dauert.'],['Vermögen','Vermögenswerte, Ersparnisse und Schulden in einer Zahl, die mit dir wächst.'],['Aktienanalyse','Schlag ein Unternehmen nach und verstehe die wichtigsten Kennzahlen.'],['Portfolio & Vergleich','Analysiere deine Positionen und vergleiche Portfolios direkt.'],['Simulator','Teste monatliches Investieren über 10, 20 oder 30 Jahre und sieh den Zinseszins wirken.'],['Dividenden','Verfolge, was deine Anlagen wann ausschütten.'],['Risiko & News','Verstehe Volatilität und verfolge die News, die für deine Anlagen zählen.'],['Bericht exportieren','Nimm deine komplette Analyse als PDF oder Excel mit.']],
+    'price.t1':'Kostenlos starten.','price.t2':'Premium, wann du willst.','price.sub':'Nutze alle Seiten kostenlos. Premium schaltet vollständige Ergebnisse und Berichtsexporte frei. Jederzeit kündbar, ohne Bindung.',
+    'free.name':'Kostenlos','free.per':' für immer','free.items':['Zugang zu allen Rechnern und Seiten','Eigenes Budget, Ziele und Portfolio eingeben','Vorschau von Diagrammen und Ergebnissen'],'free.lock':'Detaillierte Ergebnisse und Exporte sind gesperrt.','free.cta':'Kostenlos starten',
+    'prem.price':'4,99 €','prem.per':' / Monat','prem.items':['Vollständige Ergebnisse auf allen Seiten','PDF- und Excel-Berichtsexport','Unbegrenzter Portfolio-Vergleich','Vollständige Zielsimulationen und Szenarien'],'prem.cta':'Monatlich abonnieren',
+    'year.badge':'Spare 33%','year.name':'Premium Jährlich','year.price':'39,99 €','year.per':' / Jahr','year.items':['Alles aus Premium monatlich','Entspricht 3,33 €/Monat','1 Zahlung pro Jahr, ohne Überraschungen'],'year.cta':'Jährlich abonnieren',
+    'vid.eyebrow':'Auf dem Kanal','vid.title':'Kostenlos lernen. Jede Woche.','vid.all':'Alle Videos →',
+    'shop.eyebrow':'Merch · bald verfügbar','shop.title':'Trag das Mindset.','shop.sub':'Shirts für alle, die lieber Zinseszins als Konsum wollen.','shop.tee':'Shirt aus Bio-Baumwolle','shop.price':'Bald','shop.cta':'Benachrichtigen',
+    'fol.title':'Erfahre es als Erster.','fol.sub':'Neuer Merch, neue App-Funktionen und neue Videos — folge Freenomics, um nichts zu verpassen.',
+    'foot.tag':'Geld, Mindset und finanzielle Freiheit. Investieren in Europa, einfach erklärt.','foot.explore':'Entdecken','foot.follow':'Folgen','foot.legal':'Rechtliches','foot.terms':'AGB & Datenschutz',
+    'foot.disc':'Freenomics ist ein Bildungswerkzeug. Es stellt keine Finanz-, Steuer- oder Anlageberatung dar.'
+  },
+  es:{
+    'nav.app':'La App','nav.pricing':'Precios','nav.videos':'Vídeos','nav.shop':'Tienda','nav.login':'Entrar →','nav.start':'Empezar gratis','nav.language':'Idioma',
+    'hero.t1':'Tu dinero.','hero.t2':'Tu libertad.',
+    'hero.sub':'Invertir en Europa, de forma sencilla. Aprende en el canal y luego planifica, sigue y prueba tu dinero en la app Freenomics — paso a paso, hacia la libertad financiera.',
+    'hero.cta1':'Prueba la app gratis','hero.cta2':'Ver en YouTube','hero.note':'Sin tarjeta · 5 idiomas · Tus datos se quedan en tu navegador',
+    'mock.myfin':'Mis finanzas','mock.budget':'Presupuesto','mock.goals':'Objetivos','mock.networth':'Patrimonio','mock.invest':'Invertir','mock.stock':'Análisis de Acción','mock.portfolio':'Cartera','mock.simulate':'Simular y Comparar',
+    'mock.example':'Datos de ejemplo','mock.income':'Ingreso mensual','mock.incomeV':'2.150 €','mock.rate':'Tasa de ahorro','mock.can':'Puedes invertir / mes','mock.proj':'Cartera proyectada · 20 años','mock.invested':'● Invertido','mock.contrib':'● Solo aportaciones',
+    pillars:[['Privacidad primero','Tus datos financieros se quedan en tu navegador. Nunca en nuestros servidores.'],['Hecho para Europa','ETFs UCITS, cifras en euros, brókers europeos.'],['5 idiomas','Português, English, Français, Deutsch, Español.'],['Claridad, sin jerga','Números y gráficos sencillos para decisiones reales.']],
+    'app.eyebrow':'La app Freenomics','app.title':'Tu brújula para cada decisión financiera.','app.sub':'Descubre tu tasa de ahorro, mira cuánto tarda cada objetivo y prueba tu cartera antes de invertir — sin hojas de cálculo ni jerga.',
+    features:[['Presupuesto','Descubre tu tasa de ahorro y cuánto puedes invertir de verdad cada mes.'],['Objetivos','Mira cuánto tarda cada objetivo en distintos escenarios.'],['Patrimonio','Activos, ahorros y deudas en un solo número que evoluciona contigo.'],['Análisis de Acción','Busca una empresa y entiende las cifras clave.'],['Cartera y Comparador','Analiza tus inversiones y compara carteras lado a lado.'],['Simulador','Prueba invertir cada mes durante 10, 20 o 30 años y mira el interés compuesto en acción.'],['Dividendos','Sigue lo que pagan tus activos y cuándo.'],['Riesgo y Noticias','Entiende la volatilidad y sigue las noticias que importan para tus activos.'],['Exportar Informe','Llévate tu análisis completo en PDF o Excel.']],
+    'price.t1':'Empieza gratis.','price.t2':'Pásate a Premium cuando quieras.','price.sub':'Explora todas las páginas gratis. Premium desbloquea los resultados completos y la exportación de informes. Cancela cuando quieras, sin permanencia.',
+    'free.name':'Gratis','free.per':' para siempre','free.items':['Acceso a todas las calculadoras y páginas','Introduce tu presupuesto, objetivos y cartera','Vista previa de gráficos y resultados'],'free.lock':'Los resultados detallados y la exportación están bloqueados.','free.cta':'Empezar gratis',
+    'prem.price':'4,99 €','prem.per':' / mes','prem.items':['Resultados completos en todas las páginas','Exportación de informes en PDF y Excel','Comparador de carteras ilimitado','Simulaciones y escenarios de objetivos completos'],'prem.cta':'Suscribirse mensual',
+    'year.badge':'Ahorra 33%','year.name':'Premium Anual','year.price':'39,99 €','year.per':' / año','year.items':['Todo lo del Premium mensual','Equivale a 3,33 €/mes','1 pago al año, sin sorpresas'],'year.cta':'Suscribirse anual',
+    'vid.eyebrow':'En el canal','vid.title':'Aprende gratis. Cada semana.','vid.all':'Todos los vídeos →',
+    'shop.eyebrow':'Merch · próximamente','shop.title':'Viste la mentalidad.','shop.sub':'Camisetas para quien prefiere el interés compuesto al consumo.','shop.tee':'Camiseta de algodón orgánico','shop.price':'Pronto','shop.cta':'Avísame',
+    'fol.title':'Sé el primero en enterarte.','fol.sub':'Nuevo merch, nuevas funciones de la app y nuevos vídeos — sigue a Freenomics para no perderte nada.',
+    'foot.tag':'Dinero, mentalidad y libertad financiera. Invertir en Europa, de forma sencilla.','foot.explore':'Explorar','foot.follow':'Seguir','foot.legal':'Legal','foot.terms':'Términos y Privacidad',
+    'foot.disc':'Freenomics es una herramienta educativa. No constituye asesoramiento financiero, fiscal ni de inversión.'
+  }
+  };
+
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+  function svg(path,color){return '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="'+color+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';}
+
+  function render(lang){
+    var D = T[lang] || T.en;
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(function(el){
+      var v = D[el.getAttribute('data-i18n')]; if (typeof v === 'string') el.textContent = v;
+    });
+    document.querySelectorAll('[data-list]').forEach(function(el){
+      el.innerHTML = (D[el.getAttribute('data-list')]||[]).map(function(s){return '<li>'+esc(s)+'</li>';}).join('');
+    });
+    document.getElementById('pillars').innerHTML = D.pillars.map(function(p,i){
+      return '<div class="pillar"><div class="ic">'+svg(ICON[PILLAR_ICONS[i]],'#4FB8C4')+'</div><div><b>'+esc(p[0])+'</b><span>'+esc(p[1])+'</span></div></div>';
+    }).join('');
+    document.getElementById('features').innerHTML = D.features.map(function(f,i){
+      return '<div class="feat"><div class="ic">'+svg(ICON[FEATURE_ICONS[i]],'#FFFFFF')+'</div><h3>'+esc(f[0])+'</h3><p>'+esc(f[1])+'</p></div>';
+    }).join('');
+    document.getElementById('videolist').innerHTML = VIDEOS.map(function(v){
+      return '<a class="vid" href="'+esc(C.YOUTUBE)+'/videos" target="_blank" rel="noopener"><div class="thumb"><img src="logo.png" alt=""><div class="t">'+esc(v.a)+'<span>'+esc(v.b)+'</span></div><span class="len">'+v.len+'</span></div><div class="title">'+esc(v.title)+'</div></a>';
+    }).join('');
+    document.getElementById('tees').innerHTML = TEES.map(function(t){
+      return '<div class="tee"><div class="art" style="background:'+t.bg+'"><svg role="img" aria-label="'+esc(t.name)+' t-shirt" viewBox="0 0 200 200"><path d="M70 30 L50 36 L18 62 L36 90 L52 80 L52 176 L148 176 L148 80 L164 90 L182 62 L150 36 L130 30 Q100 50 70 30 Z" fill="'+t.shirt+'" stroke="#00000022" stroke-width="2"/><text x="100" y="104" text-anchor="middle" font-family="Archivo, sans-serif" font-weight="900" font-size="15" fill="'+t.ink+'">'+esc(t.l1)+'</text><text x="100" y="124" text-anchor="middle" font-family="Archivo, sans-serif" font-weight="900" font-size="15" fill="'+t.ink2+'">'+esc(t.l2)+'</text></svg></div>'+
+        '<div class="row"><div><div class="nm">'+esc(t.name)+'</div><div class="sub">'+esc(D['shop.tee'])+'</div></div><div class="pr">'+esc(D['shop.price'])+'</div></div>'+
+        '<a class="btn btn-dark" href="#follow">'+esc(D['shop.cta'])+'</a></div>';
+    }).join('');
+    var sel = document.getElementById('lang'); if (sel.value !== lang) sel.value = lang;
+  }
+
+  /* Links da app e redes sociais a partir da configuração */
+  if (C.APP_URL) {
+    document.querySelectorAll('[data-app]').forEach(function(a){ a.href = C.APP_URL; a.target = '_blank'; a.rel = 'noopener'; });
+  }
+  document.querySelectorAll('[data-link]').forEach(function(a){ var u = C[a.getAttribute('data-link')]; if (u) a.href = u; });
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  /* Idioma: ?lang=pt na URL > escolha guardada > inglês */
+  var saved = null;
+  try { saved = localStorage.getItem('freenomics-lang'); } catch(e) {}
+  var fromUrl = new URLSearchParams(location.search).get('lang');
+  var start = (fromUrl && T[fromUrl]) ? fromUrl : (saved && T[saved]) ? saved : 'en';
+  render(start);
+
+  document.getElementById('lang').addEventListener('change', function(e){
+    var l = e.target.value; render(l);
+    try { localStorage.setItem('freenomics-lang', l); } catch(err) {}
+  });
+})();
+</script>
+</body>
+</html>

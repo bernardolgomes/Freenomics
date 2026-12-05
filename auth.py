@@ -62,6 +62,14 @@ AUTH_T = {
     "tab_signup": {
         _PT: "Criar conta", _EN: "Sign up", _FR: "Créer un compte", _DE: "Konto erstellen", _ES: "Crear cuenta",
     },
+    "btn_google": {
+        _PT: "Continuar com Google", _EN: "Continue with Google", _FR: "Continuer avec Google",
+        _DE: "Weiter mit Google", _ES: "Continuar con Google",
+    },
+    "or_email": {
+        _PT: "ou com email", _EN: "or with email", _FR: "ou avec e-mail",
+        _DE: "oder mit E-Mail", _ES: "o con correo electrónico",
+    },
     "email": {
         _PT: "Email", _EN: "Email", _FR: "E-mail", _DE: "E-Mail", _ES: "Correo electrónico",
     },
@@ -162,6 +170,55 @@ def is_configured():
     return get_client() is not None
 
 
+# ── Login com Google (st.login/OIDC) ─────────────────────────────
+# A identidade vem do Google (st.user). O plano guarda-se na tabela "oauth_profiles"
+# (chave: email), lida só no servidor com a chave service_role dos secrets.
+
+@st.cache_resource
+def get_service_client():
+    url = secret("SUPABASE_URL")
+    key = secret("SUPABASE_SERVICE_KEY")
+    if create_client is None or not url or not key:
+        return None
+    return create_client(url, key)
+
+
+def google_enabled():
+    return bool(secret("auth")) and get_service_client() is not None and hasattr(st, "login")
+
+
+def _google_email():
+    try:
+        if st.user.get("is_logged_in") and st.user.get("email"):
+            return str(st.user.get("email")).lower()
+    except Exception:
+        pass
+    return None
+
+
+def _oauth_profile(email):
+    client = get_service_client()
+    try:
+        res = client.table("oauth_profiles").select("*").eq("email", email).limit(1).execute()
+        if res.data:
+            return res.data[0]
+        client.table("oauth_profiles").insert({"email": email, "plan": "free"}).execute()
+    except Exception:
+        pass
+    return {"email": email, "plan": "free"}
+
+
+def sync_google_login():
+    """Se o visitante entrou com Google e ainda não temos sessão da app, cria-a."""
+    if not google_enabled() or current_user():
+        return
+    email = _google_email()
+    if email:
+        prof = _oauth_profile(email)
+        st.session_state["user"] = {"id": email, "email": email, "provider": "google"}
+        st.session_state["user_plan"] = prof.get("plan", "free")
+
+
 def sign_up(email, password):
     client = get_client()
     return client.auth.sign_up({"email": email, "password": password})
@@ -173,14 +230,20 @@ def sign_in(email, password):
 
 
 def sign_out():
+    user = st.session_state.get("user") or {}
     client = get_client()
-    if client:
+    if client and user.get("provider") != "google":
         try:
             client.auth.sign_out()
         except Exception:
             pass
     st.session_state.pop("user", None)
     st.session_state.pop("user_plan", None)
+    if user.get("provider") == "google":
+        try:
+            st.logout()  # limpa o cookie de sessão do Google e volta a correr a app
+        except Exception:
+            pass
 
 
 def get_profile(user_id):
@@ -233,7 +296,10 @@ def refresh_plan(max_age_s=60):
     if agora - st.session_state.get("_plan_checked", 0) < max_age_s:
         return
     st.session_state["_plan_checked"] = agora
-    profile = get_profile(user["id"])
+    if user.get("provider") == "google":
+        profile = _oauth_profile(user["email"]) if google_enabled() else None
+    else:
+        profile = get_profile(user["id"])
     if profile and profile.get("plan"):
         st.session_state["user_plan"] = profile["plan"]
 
@@ -254,6 +320,10 @@ def checkout_url(kind):
 
 def _login_form(suffix):
     """Separadores de login e registo; suffix distingue as keys entre sidebar e topo."""
+    if google_enabled():
+        st.button(_t("btn_google"), on_click=st.login, key=f"btn_google{suffix}",
+                  use_container_width=True, icon=":material/login:")
+        st.caption(_t("or_email"))
     tab_login, tab_signup = st.tabs([_t("tab_login"), _t("tab_signup")])
 
     with tab_login:
@@ -304,7 +374,7 @@ def render_login_widget():
         st.markdown("---")
 
 
-def render_login_widget_top_right():
+def render_login_widget_top_right(in_container=False):
     """Widget de login/registo/sessão compacto, no canto superior direito de cada página."""
     st.markdown("""
     <style>
@@ -315,8 +385,7 @@ def render_login_widget_top_right():
     </style>
     """, unsafe_allow_html=True)
 
-    _, col_right = st.columns([5, 1])
-    with col_right:
+    def _corpo():
         if not is_configured():
             st.caption(_t("not_configured_top"))
             return
@@ -333,6 +402,14 @@ def render_login_widget_top_right():
         else:
             with st.popover(_t("login_popover"), use_container_width=True):
                 _login_form("_top")
+
+    # in_container=True: já estamos dentro de uma coluna criada por quem chama
+    if in_container:
+        _corpo()
+    else:
+        _, col_right = st.columns([5, 1])
+        with col_right:
+            _corpo()
 
 
 def render_locked_section(mensagem_extra=""):

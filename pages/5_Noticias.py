@@ -286,26 +286,80 @@ def formatar_data(data_str):
 
 st.markdown("---")
 
+# Parâmetros do Google News por língua (hl, gl, ceid)
+_GN = {
+    "🇵🇹 Português": ("pt-PT", "PT", "PT:pt-150"),
+    "🇬🇧 English":   ("en-GB", "GB", "GB:en"),
+    "🇫🇷 Français":  ("fr", "FR", "FR:fr"),
+    "🇩🇪 Deutsch":   ("de", "DE", "DE:de"),
+    "🇪🇸 Español":   ("es", "ES", "ES:es"),
+}
+
+
+@st.cache_data(ttl=900, show_spinner=False)
+def noticias_ticker(ticker, max_n, lang_key, cripto=False):
+    """Notícias de um ticker. Tenta o Yahoo Finance e, se vier vazio ou falhar
+    (comum em servidores cloud), usa o Google News RSS, que é mais estável."""
+    itens = []
+    # 1) Yahoo Finance (suporta o formato novo e o antigo)
+    try:
+        for n in (yf.Ticker(ticker).news or [])[:max_n]:
+            c = n.get("content") or {}
+            titulo = c.get("title") or n.get("title", "")
+            if not titulo:
+                continue
+            ts = n.get("providerPublishTime")
+            data = c.get("pubDate", "")
+            if not data and ts:
+                import datetime as _dt
+                data = _dt.datetime.fromtimestamp(ts).isoformat()
+            itens.append({
+                "titulo": titulo,
+                "resumo": c.get("summary", ""),
+                "url": (c.get("canonicalUrl") or {}).get("url") or n.get("link", "#"),
+                "fonte": (c.get("provider") or {}).get("displayName") or n.get("publisher", ""),
+                "data": data,
+            })
+    except Exception:
+        pass
+    if itens:
+        return itens
+
+    # 2) Google News RSS
+    try:
+        import urllib.parse
+        hl, gl, ceid = _GN.get(lang_key, _GN["🇬🇧 English"])
+        termo = ticker.split("-")[0] + (" crypto" if cripto else " stock")
+        url = (f"https://news.google.com/rss/search?q={urllib.parse.quote(termo)}"
+               f"&hl={hl}&gl={gl}&ceid={ceid}")
+        resp = requests.get(url, timeout=10, headers={"User-Agent": "Mozilla/5.0"})
+        if resp.status_code == 200:
+            root = ET.fromstring(resp.content)
+            for item in root.findall(".//item")[:max_n]:
+                titulo = item.findtext("title", "")
+                if titulo:
+                    itens.append({
+                        "titulo": titulo, "resumo": "",
+                        "url": item.findtext("link", "#"),
+                        "fonte": item.findtext("source", "Google News"),
+                        "data": item.findtext("pubDate", ""),
+                    })
+    except Exception:
+        pass
+    return itens
+
+
 # ── AÇÕES ─────────────────────────────────────────────────────
 if inc_acoes and tickers_acoes:
     st.subheader(L["tipo_acoes"])
     todas_acoes = []
     with st.spinner(L["a_carregar"]):
         for t in tickers_acoes:
-            try:
-                noticias = yf.Ticker(t).news
-                if noticias:
-                    for n in noticias[:max_n_acoes]:
-                        c = n.get("content", {})
-                        todas_acoes.append({
-                            "ticker": t, "titulo": c.get("title", ""),
-                            "resumo": c.get("summary", ""),
-                            "url": c.get("canonicalUrl", {}).get("url", "#"),
-                            "fonte": c.get("provider", {}).get("displayName", ""),
-                            "data": c.get("pubDate", ""),
-                        })
-            except Exception:
+            noticias = noticias_ticker(t, max_n_acoes, lang)
+            if not noticias:
                 st.warning(f"{L['aviso_ticker']} {t}.")
+            for n in noticias:
+                todas_acoes.append({"ticker": t, **n})
 
     if todas_acoes:
         opcoes = [None] + tickers_acoes  # None = "Todos" (valor interno independente da língua)
@@ -336,20 +390,11 @@ if inc_cripto and tickers_cripto:
     todas_cripto = []
     with st.spinner(L["a_carregar"]):
         for t in tickers_cripto:
-            try:
-                noticias = yf.Ticker(t).news
-                if noticias:
-                    for n in noticias[:max_n_cripto]:
-                        c = n.get("content", {})
-                        todas_cripto.append({
-                            "ticker": t, "titulo": c.get("title", ""),
-                            "resumo": c.get("summary", ""),
-                            "url": c.get("canonicalUrl", {}).get("url", "#"),
-                            "fonte": c.get("provider", {}).get("displayName", ""),
-                            "data": c.get("pubDate", ""),
-                        })
-            except Exception:
+            noticias = noticias_ticker(t, max_n_cripto, lang, True)
+            if not noticias:
                 st.warning(f"{L['aviso_ticker']} {t}.")
+            for n in noticias:
+                todas_cripto.append({"ticker": t, **n})
 
     if todas_cripto:
         opcoes = [None] + tickers_cripto  # None = "Todos" (valor interno independente da língua)
