@@ -214,11 +214,15 @@ INICIO = {
 paginas = st.session_state.get("_paginas") or {}
 
 
-def _link(chave, label):
-    """st.page_link seguro: ignora se a página não estiver registada."""
+def _link(chave, label, icone=":material/arrow_forward:"):
+    """st.page_link seguro: ignora se a página não estiver registada.
+    Tira o emoji do texto e usa um só ícone Material (evita ícone duplicado)."""
+    partes = label.split(" ", 1)
+    if len(partes) == 2 and not partes[0][0].isalnum():
+        label = partes[1]
     if chave in paginas:
         try:
-            st.page_link(paginas[chave], label=label, use_container_width=True)
+            st.page_link(paginas[chave], label=label, icon=icone, use_container_width=True)
         except Exception:
             pass
 
@@ -229,7 +233,7 @@ st.markdown(f"<p style='font-size:1.15rem;color:#C8D3DA;'>{L['subtitulo']}</p>",
 
 # ── Botão grande "Começar" + modo demonstração ────────────────
 with kcontainer("fn_hero"):
-    _link("orcamento", L["btn_comecar"])
+    _link("orcamento", L["btn_comecar"], ":material/rocket_launch:")
 demo_bar("home")
 if st.session_state.get("demo_ativo"):
     st.success(INICIO["demo_ok"])

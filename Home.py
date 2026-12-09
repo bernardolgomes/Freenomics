@@ -107,6 +107,10 @@ div[data-testid="stExpander"] {
     box-shadow: 0 6px 20px rgba(0,0,0,0.22);
 }
 button[kind="primary"] { border-radius: 12px !important; font-weight: 700 !important; }
+/* Esconde Fork/GitHub/Deploy no topo (aspeto de produto próprio) */
+[data-testid="stToolbar"],
+[data-testid="stAppDeployButton"],
+[data-testid="stMainMenu"] { display: none !important; }
 /* Barra superior (idioma + conta) mais discreta */
 .stMainBlockContainer { padding-top: 2.2rem !important; }
 
