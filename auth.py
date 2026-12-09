@@ -174,6 +174,24 @@ def is_configured():
 # A identidade vem do Google (st.user). O plano guarda-se na tabela "oauth_profiles"
 # (chave: email), lida só no servidor com a chave service_role dos secrets.
 
+def _plano_efetivo(profile):
+    """Plano a aplicar, tendo em conta a data de validade (premium_until).
+    'premium' com premium_until no passado passa a 'free'. Sem data = sem expiração.
+    O 'admin' nunca expira."""
+    if not profile:
+        return "free"
+    plano = profile.get("plan") or "free"
+    ate = profile.get("premium_until")
+    if plano == "premium" and ate:
+        import datetime as _dt
+        try:
+            if _dt.date.fromisoformat(str(ate)[:10]) < _dt.date.today():
+                return "free"
+        except ValueError:
+            pass
+    return plano
+
+
 @st.cache_resource
 def get_service_client():
     url = secret("SUPABASE_URL")
@@ -216,7 +234,7 @@ def sync_google_login():
     if email:
         prof = _oauth_profile(email)
         st.session_state["user"] = {"id": email, "email": email, "provider": "google"}
-        st.session_state["user_plan"] = prof.get("plan", "free")
+        st.session_state["user_plan"] = _plano_efetivo(prof)
 
 
 def sign_up(email, password):
@@ -301,7 +319,7 @@ def refresh_plan(max_age_s=60):
     else:
         profile = get_profile(user["id"])
     if profile and profile.get("plan"):
-        st.session_state["user_plan"] = profile["plan"]
+        st.session_state["user_plan"] = _plano_efetivo(profile)
 
 
 def checkout_url(kind):
@@ -334,7 +352,7 @@ def _login_form(suffix):
                 res = sign_in(email, pw)
                 profile = ensure_profile(res.user.id, email)
                 st.session_state["user"] = {"id": res.user.id, "email": email}
-                st.session_state["user_plan"] = profile.get("plan", "free")
+                st.session_state["user_plan"] = _plano_efetivo(profile)
                 st.rerun()
             except Exception:
                 st.error(_t("err_login"))

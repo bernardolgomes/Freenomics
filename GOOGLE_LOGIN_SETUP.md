@@ -10,9 +10,13 @@ No SQL Editor do Supabase:
 create table if not exists oauth_profiles (
   email text primary key,
   plan text not null default 'free',
+  premium_until date,
   stripe_customer_id text,
   created_at timestamptz default now()
 );
+
+-- Validade do Premium também para quem entra com email/password
+alter table profiles add column if not exists premium_until date;
 
 -- Segurança: RLS ligado e SEM políticas. Ninguém acede pelo browser;
 -- só a app (no servidor, com a chave service_role) lê e escreve.
@@ -60,6 +64,17 @@ Para gerar o `cookie_secret`: `python3 -c "import secrets; print(secrets.token_u
 ## 6. Ser admin com a tua conta Google
 
 Entra uma vez com Google. Depois, no Supabase, Table Editor, `oauth_profiles`, muda o `plan` da tua linha para `admin`.
+
+## 7. Dar Premium manualmente (sem Stripe) e expiração automática
+
+No Supabase, Table Editor, `oauth_profiles` (Google) ou `profiles` (email/password), na linha da pessoa:
+
+- `plan` = `premium`
+- `premium_until` = último dia de acesso, por exemplo `2026-12-31`
+
+No dia seguinte a app trata a pessoa como gratuita, sem precisares de fazer nada. No dia 1 do mês seguinte, quando receberes o pagamento, só atualizas `premium_until` para o novo fim de mês (ex.: `2027-01-31`). A pessoa só vê a mudança quando entra de novo, ou em até 1 minuto se já tiver a app aberta.
+
+Notas: `plan = premium` com `premium_until` vazio não expira nunca. O `admin` nunca expira.
 
 ## Notas
 
