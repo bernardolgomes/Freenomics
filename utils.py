@@ -135,6 +135,69 @@ def kcontainer(key):
         return st.container()
 
 
+# ── Tabelas editáveis (st.data_editor) ────────────────────────────────────────
+
+_TABELA_DICA = {
+    _PT: "💡 Clica na última linha para adicionar. Para apagar, seleciona a linha à esquerda e carrega em Delete.",
+    _EN: "💡 Click the last row to add one. To delete, select the row on the left and press Delete.",
+    _FR: "💡 Cliquez sur la dernière ligne pour en ajouter une. Pour supprimer, sélectionnez la ligne à gauche et appuyez sur Suppr.",
+    _DE: "💡 Klicke auf die letzte Zeile, um eine hinzuzufügen. Zum Löschen wähle die Zeile links aus und drücke Entf.",
+    _ES: "💡 Haz clic en la última fila para añadir una. Para borrar, selecciona la fila a la izquierda y pulsa Supr.",
+}
+
+
+def tabela_dica():
+    """Legenda curta (na língua atual) sobre como adicionar/apagar linhas numa tabela editável."""
+    st.caption(_tr(_TABELA_DICA))
+
+
+def texto_limpo(v):
+    """Texto seguro de uma célula (None/NaN -> '')."""
+    try:
+        if v is None or v != v:
+            return ""
+    except Exception:
+        return ""
+    return str(v).strip()
+
+
+def numero_limpo(v, minimo=0.0):
+    """Número seguro de uma célula (None/NaN/texto inválido -> 0; nunca abaixo de 'minimo')."""
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        return float(minimo)
+    if x != x or x in (float("inf"), float("-inf")):
+        return float(minimo)
+    return max(x, float(minimo))
+
+
+def editar_tabela(base_key, editor_key, column_config, min_linhas=3):
+    """st.data_editor compacto e dinâmico.
+    - O DataFrame base fica em st.session_state[base_key] (nunca é reescrito com o resultado do editor,
+      para o estado das edições no editor_key não se perder).
+    - Colunas com nomes internos independentes da língua; os rótulos vêm do column_config.
+    - Ao mudar de língua, o column_config muda e o Streamlit pode largar as edições pendentes;
+      por isso, nessa altura o último resultado do editor passa a ser a nova base.
+    Devolve o DataFrame editado (usar sempre este para os cálculos)."""
+    import pandas as pd
+    ss = st.session_state
+    lang = ss.get("lang", _PT)
+    last_key, lang_key = f"{base_key}__last", f"{base_key}__lang"
+    ult = ss.get(last_key)
+    if lang_key in ss and ss[lang_key] != lang and isinstance(ult, pd.DataFrame):
+        ss[base_key] = ult.reset_index(drop=True)
+        ss.pop(editor_key, None)
+    ss[lang_key] = lang
+    base = ss[base_key]
+    linhas = min(max(len(base), min_linhas) + 2, 14)  # cabeçalho + linhas + linha de adicionar
+    editado = st.data_editor(
+        base, key=editor_key, num_rows="dynamic", use_container_width=True,
+        hide_index=True, height=35 * linhas + 3, column_config=column_config)
+    ss[last_key] = editado
+    return editado
+
+
 def capacidade_mensal():
     """Capacidade de investir por mês guardada pelo Orçamento (ou None)."""
     v = st.session_state.get("capacidade_mensal")
@@ -284,6 +347,7 @@ def load_demo():
     Corre como callback (on_click), ou seja ANTES de os widgets serem criados no
     rerun seguinte, por isso pode escrever nas keys dos widgets."""
     from datetime import datetime
+    import pandas as pd
     clear_demo()
     ss = st.session_state
     i = _idx()
@@ -304,22 +368,14 @@ def load_demo():
     objs = [{"nome": nomes[i], "valor_objetivo": vo, "valor_atual": va, "alocacao": al}
             for nomes, (vo, va, al) in zip(_DEMO_OBJ, valores)]
     ss["objetivos"] = [dict(o) for o in objs]
-    for n, o in enumerate(objs):
-        ss[f"obj_nome_{n}"] = o["nome"]
-        ss[f"obj_valor_{n}"] = o["valor_objetivo"]
-        ss[f"obj_atual_{n}"] = o["valor_atual"]
-        ss[f"obj_aloc_{n}"] = o["alocacao"]
+    ss["obj_df"] = pd.DataFrame(objs, columns=["nome", "valor_objetivo", "valor_atual", "alocacao"])
     ss["objetivos_resultado"] = {"objetivos": [dict(o) for o in objs]}
 
     # 3) Património (tudo em EUR para não depender da taxa de câmbio)
     totais, items = {}, {}
     for cat, lista in _DEMO_PAT.items():
         its = [{"nome": nomes[i], "valor": val, "moeda": "EUR"} for nomes, val in lista]
-        ss[f"pat_{cat}"] = [dict(x) for x in its]
-        for n, it in enumerate(its):
-            ss[f"{cat}_nome_{n}"] = it["nome"]
-            ss[f"{cat}_val_{n}"] = it["valor"]
-            ss[f"{cat}_mo_{n}"] = "EUR"
+        ss[f"pat_df_{cat}"] = pd.DataFrame(its, columns=["nome", "valor", "moeda"])
         totais[cat] = sum(x["valor"] for x in its)
         items[cat] = its
     ss["pat_resultado"] = {"totais": totais, "data": datetime.today().strftime("%Y-%m-%d %H:%M"), "items": items}
@@ -330,11 +386,7 @@ def load_demo():
               {"ticker": "MSFT", "moeda": "USD", "preco": 380.0, "acoes": 5.0},
               {"ticker": "AAPL", "moeda": "USD", "preco": 175.0, "acoes": 8.0}]
     ss["ativos"] = [dict(a) for a in ativos]
-    for n, a in enumerate(ativos):
-        ss[f"tk_{n}"] = a["ticker"]
-        ss[f"mo_{n}"] = a["moeda"]
-        ss[f"pc_{n}"] = a["preco"]
-        ss[f"na_{n}"] = a["acoes"]
+    ss["tk_df"] = pd.DataFrame(ativos, columns=["ticker", "moeda", "preco", "acoes"])
     ss["dash_periodo_dias"] = 365
     ss["freenomics_resultado"] = {"ativos": [dict(a) for a in ativos], "dias": 365}
 

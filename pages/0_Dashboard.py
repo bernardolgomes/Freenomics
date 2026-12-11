@@ -7,7 +7,7 @@ import plotly.graph_objects as go
 from datetime import datetime, timedelta
 import requests, sys, os, re
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
-from utils import show_logo
+from utils import show_logo, editar_tabela, texto_limpo, numero_limpo, tabela_dica
 import auth
 from translations import T_DASHBOARD, CSS, PLOT_COLORS, FIX_DROPDOWNS_JS, style_fig
 
@@ -205,6 +205,38 @@ st.title(T["titulo"])
 st.caption(T["subtitulo"])
 
 # ── INICIALIZAR LISTA DE ATIVOS ───────────────────────────────
+COLS_ATIVOS = ["ticker", "moeda", "preco", "acoes"]   # nomes internos (independentes da língua)
+
+
+def _df_ativos(ativos):
+    """DataFrame base da carteira (colunas internas, tipos estáveis)."""
+    df = pd.DataFrame([{c: a.get(c) for c in COLS_ATIVOS} for a in ativos], columns=COLS_ATIVOS)
+    df["ticker"] = df["ticker"].astype("object")
+    df["moeda"] = df["moeda"].astype("object")
+    df["preco"] = df["preco"].astype("float64")
+    df["acoes"] = df["acoes"].astype("float64")
+    return df
+
+
+def _limpar_ativos(df):
+    """Do DataFrame do editor para lista de dicts segura (sem NaN, sem negativos, moeda válida)."""
+    out = []
+    for r in df.to_dict("records"):
+        a = {"ticker": texto_limpo(r.get("ticker")).upper(),
+             "moeda": texto_limpo(r.get("moeda")).upper(),
+             "preco": numero_limpo(r.get("preco")),
+             "acoes": numero_limpo(r.get("acoes"))}
+        if a["moeda"] not in ("USD", "EUR"):
+            a["moeda"] = "USD"
+        if not a["ticker"] and a["preco"] == 0.0 and a["acoes"] == 0.0:
+            continue  # linha vazia
+        out.append(a)
+    return out
+
+
+if "tk_df" not in st.session_state:
+    st.session_state["tk_df"] = _df_ativos(
+        st.session_state.get("ativos") or [{"ticker": "", "moeda": "USD", "preco": 0.0, "acoes": 0.0}])
 if "ativos" not in st.session_state:
     st.session_state.ativos = [
         {"ticker": "", "moeda": "USD", "preco": 0.0, "acoes": 0.0},
@@ -223,43 +255,20 @@ periodo_label = _label_por_dias[dias]
 
 st.markdown("---")
 
-# Lista dinâmica de ativos
-ativos_para_remover = None
-for i, ativo in enumerate(st.session_state.ativos):
-    c1, c2, c3, c4, c5 = st.columns([2, 1, 2, 2, 0.4])
-    with c1:
-        st.session_state.ativos[i]["ticker"] = st.text_input(
-            L["ticker_label"], value=ativo["ticker"],
-            key=f"tk_{i}", placeholder=LX["ex_ticker"]).upper().strip()
-    with c2:
-        st.session_state.ativos[i]["moeda"] = st.selectbox(
-            L["moeda_label"], ["USD", "EUR"],
-            index=0 if ativo["moeda"] == "USD" else 1,
-            key=f"mo_{i}")
-    with c3:
-        simbolo_input = "$" if ativo["moeda"] == "USD" else "€"
-        st.session_state.ativos[i]["preco"] = st.number_input(
-            f"{L['preco_label']} ({simbolo_input})",
-            min_value=0.0, value=float(ativo["preco"]),
-            step=0.01, format="%.2f", key=f"pc_{i}")
-    with c4:
-        st.session_state.ativos[i]["acoes"] = st.number_input(
-            L["acoes_label"], min_value=0.0, value=float(ativo["acoes"]),
-            step=1.0, format="%.0f", key=f"na_{i}")
-    with c5:
-        st.markdown("<br>", unsafe_allow_html=True)
-        if len(st.session_state.ativos) > 1:
-            if st.button("🗑️", key=f"rm_{i}", help=LX["remover"]):
-                ativos_para_remover = i
-
-if ativos_para_remover is not None:
-    st.session_state.ativos.pop(ativos_para_remover)
-    st.rerun()
-
-if st.button(L["btn_add"], use_container_width=False, key="dash_add"):
-    st.session_state.ativos.append(
-        {"ticker": "", "moeda": "USD", "preco": 0.0, "acoes": 0.0})
-    st.rerun()
+# Tabela editável de ativos (adicionar/apagar linhas diretamente na tabela)
+tabela_dica()
+_ativos_editado = editar_tabela(
+    "tk_df", "tk_editor",
+    {
+        "ticker": st.column_config.TextColumn(L["ticker_label"], help=LX["ex_ticker"], width="small"),
+        "moeda": st.column_config.SelectboxColumn(L["moeda_label"], options=["USD", "EUR"],
+                                                  default="USD", width="small"),
+        "preco": st.column_config.NumberColumn(L["preco_label"], min_value=0.0, step=0.01,
+                                               format="%.2f", default=0.0, width="medium"),
+        "acoes": st.column_config.NumberColumn(L["acoes_label"], min_value=0.0, step=1.0,
+                                               format="%.2f", default=0.0, width="medium"),
+    })
+st.session_state["ativos"] = _limpar_ativos(_ativos_editado)
 
 st.markdown("---")
 

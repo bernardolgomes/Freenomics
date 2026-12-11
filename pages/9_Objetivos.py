@@ -9,7 +9,9 @@ import streamlit.components.v1 as components
 import plotly.graph_objects as go
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
-from utils import show_logo, demo_bar, next_step, capacidade_mensal, patrimonio_total
+import pandas as pd
+from utils import (show_logo, demo_bar, next_step, capacidade_mensal, patrimonio_total,
+                   editar_tabela, texto_limpo, numero_limpo, tabela_dica)
 import auth
 from translations import CSS, PLOT_COLORS, FIX_DROPDOWNS_JS, style_fig
 
@@ -164,23 +166,54 @@ st.markdown("---")
 # ── LISTA DE OBJETIVOS ────────────────────────────────────────
 # Valores iniciais por defeito: alocação = capacidade de investir do Orçamento (se existir)
 # e "Já tens poupado" = património líquido da página Património (se existir).
+COLS_OBJ = ["nome", "valor_objetivo", "valor_atual", "alocacao"]   # nomes internos (independentes da língua)
+
+
+def _df_obj(objs):
+    """DataFrame base dos objetivos (colunas internas, tipos estáveis)."""
+    df = pd.DataFrame([{c: o.get(c) for c in COLS_OBJ} for o in objs], columns=COLS_OBJ)
+    df["nome"] = df["nome"].astype("object")
+    for c in COLS_OBJ[1:]:
+        df[c] = df[c].astype("float64")
+    return df
+
+
+def _limpar_objs(df):
+    """Do DataFrame do editor para lista de dicts segura (sem NaN, sem negativos, sem linhas vazias)."""
+    objs = []
+    for r in df.to_dict("records"):
+        o = {"nome": texto_limpo(r.get("nome")),
+             "valor_objetivo": numero_limpo(r.get("valor_objetivo")),
+             "valor_atual": numero_limpo(r.get("valor_atual")),
+             "alocacao": numero_limpo(r.get("alocacao"))}
+        if not o["nome"] and not (o["valor_objetivo"] or o["valor_atual"] or o["alocacao"]):
+            continue  # linha vazia
+        objs.append(o)
+    return objs
+
+
+_ss = st.session_state
 _aloc_defeito = float(round(capacidade)) if capacidade else 100.0
-if "objetivos" not in st.session_state:
+_ed_estado = _ss.get("obj_editor") or {}
+_intocado = not (_ed_estado.get("edited_rows") or _ed_estado.get("added_rows") or _ed_estado.get("deleted_rows"))
+if "obj_df" not in _ss:
     _at_defeito = float(round(patrimonio_guardado)) if patrimonio_guardado and patrimonio_guardado > 0 else 0.0
-    st.session_state.objetivos = [
-        {"nome": "", "valor_objetivo": 10000.0, "valor_atual": _at_defeito, "alocacao": _aloc_defeito,
-         "_s_at": _at_defeito, "_s_al": _aloc_defeito},
-    ]
-else:
-    # Objetivo inicial ainda por mexer (sem nome): atualiza os valores por defeito se entretanto
-    # o utilizador preencheu o Orçamento ou o Património.
-    _objs = st.session_state.objetivos
-    if len(_objs) == 1 and not _objs[0]["nome"]:
-        _o = _objs[0]
-        if _o["alocacao"] in (100.0, _o.get("_s_al")) and capacidade:
-            _o["alocacao"] = _o["_s_al"] = float(round(capacidade))
-        if _o["valor_atual"] in (0.0, _o.get("_s_at")) and patrimonio_guardado and patrimonio_guardado > 0:
-            _o["valor_atual"] = _o["_s_at"] = float(round(patrimonio_guardado))
+    _ss["obj_s_at"], _ss["obj_s_al"] = _at_defeito, _aloc_defeito
+    _ss["obj_df"] = _df_obj([{"nome": "", "valor_objetivo": 10000.0, "valor_atual": _at_defeito,
+                              "alocacao": _aloc_defeito}])
+elif len(_ss["obj_df"]) == 1 and _intocado and not texto_limpo(_ss["obj_df"].iloc[0]["nome"]):
+    # Objetivo inicial ainda por mexer (sem nome e tabela sem edições): atualiza os valores por defeito
+    # se entretanto o utilizador preencheu o Orçamento ou o Património.
+    _o = _ss["obj_df"].iloc[0].to_dict()
+    _mudou = False
+    if _o["alocacao"] in (100.0, _ss.get("obj_s_al")) and capacidade:
+        _o["alocacao"] = _ss["obj_s_al"] = float(round(capacidade))
+        _mudou = True
+    if _o["valor_atual"] in (0.0, _ss.get("obj_s_at")) and patrimonio_guardado and patrimonio_guardado > 0:
+        _o["valor_atual"] = _ss["obj_s_at"] = float(round(patrimonio_guardado))
+        _mudou = True
+    if _mudou:
+        _ss["obj_df"] = _df_obj([_o])
 
 st.header(L["sec_config"])
 _PAT_INFO = {
@@ -190,49 +223,29 @@ _PAT_INFO = {
     "🇩🇪 Deutsch": lambda v: f"💎 Wir haben dein Nettovermögen (€{v:,.0f}) als bereits gespartes Geld für das erste Ziel übernommen. Passe es an, wenn nur ein Teil dafür gedacht ist.",
     "🇪🇸 Español": lambda v: f"💎 Hemos usado tu patrimonio neto (€{v:,.0f}) como importe ya ahorrado en el primer objetivo. Ajústalo si solo una parte es para él.",
 }
-if (patrimonio_guardado and patrimonio_guardado > 0 and len(st.session_state.objetivos) == 1
-        and not st.session_state.objetivos[0]["nome"]
-        and st.session_state.objetivos[0]["valor_atual"] == st.session_state.objetivos[0].get("_s_at")):
+_b0 = _ss["obj_df"]
+if (patrimonio_guardado and patrimonio_guardado > 0 and len(_b0) == 1 and _intocado
+        and not texto_limpo(_b0.iloc[0]["nome"])
+        and _b0.iloc[0]["valor_atual"] == _ss.get("obj_s_at")):
     st.caption(_PAT_INFO[lang](patrimonio_guardado))
-remover = None
-for i, obj in enumerate(st.session_state.objetivos):
-    c1, c2, c3, c4, c5 = st.columns([2.5, 2, 2, 2, 0.4])
-    with c1:
-        st.session_state.objetivos[i]["nome"] = st.text_input(
-            L["nome_label"], value=obj["nome"], key=f"obj_nome_{i}", placeholder=LX["ex_nome"])
-    with c2:
-        st.session_state.objetivos[i]["valor_objetivo"] = st.number_input(
-            L["valor_objetivo_label"], min_value=0.0, value=float(obj["valor_objetivo"]),
-            step=500.0, key=f"obj_valor_{i}")
-    with c3:
-        st.session_state.objetivos[i]["valor_atual"] = st.number_input(
-            L["valor_atual_label"], min_value=0.0, value=float(obj["valor_atual"]),
-            step=100.0, key=f"obj_atual_{i}")
-    with c4:
-        st.session_state.objetivos[i]["alocacao"] = st.number_input(
-            L["alocacao_label"], min_value=0.0, value=float(obj["alocacao"]),
-            step=25.0, key=f"obj_aloc_{i}")
-    with c5:
-        st.markdown("<br>", unsafe_allow_html=True)
-        if len(st.session_state.objetivos) > 1:
-            if st.button("🗑️", key=f"obj_rm_{i}"):
-                remover = i
 
-if remover is not None:
-    st.session_state.objetivos.pop(remover)
-    st.rerun()
+tabela_dica()
+_obj_editado = editar_tabela(
+    "obj_df", "obj_editor",
+    {
+        "nome": st.column_config.TextColumn(L["nome_label"], help=LX["ex_nome"], width="large"),
+        "valor_objetivo": st.column_config.NumberColumn(L["valor_objetivo_label"], min_value=0.0, step=500.0,
+                                                        format="%.2f", default=10000.0, width="medium"),
+        "valor_atual": st.column_config.NumberColumn(L["valor_atual_label"], min_value=0.0, step=100.0,
+                                                     format="%.2f", default=0.0, width="medium"),
+        "alocacao": st.column_config.NumberColumn(L["alocacao_label"], min_value=0.0, step=25.0,
+                                                  format="%.2f", default=0.0, width="medium"),
+    })
+OBJETIVOS = _limpar_objs(_obj_editado)
+# Cópia para compatibilidade com outras partes que leiam st.session_state["objetivos"]
+st.session_state["objetivos"] = [dict(o) for o in OBJETIVOS]
 
-if st.button(L["btn_add"]):
-    # Nova alocação por defeito: o que ainda sobra da capacidade de investir (se existir)
-    _novo_aloc = 100.0
-    if capacidade:
-        _sobra = capacidade - sum(o["alocacao"] for o in st.session_state.objetivos)
-        _novo_aloc = float(round(_sobra)) if _sobra > 0 else 0.0
-    st.session_state.objetivos.append(
-        {"nome": "", "valor_objetivo": 10000.0, "valor_atual": 0.0, "alocacao": _novo_aloc})
-    st.rerun()
-
-total_alocado = sum(o["alocacao"] for o in st.session_state.objetivos)
+total_alocado = sum(o["alocacao"] for o in OBJETIVOS)
 st.caption(f"{L['alocado_total']}: €{total_alocado:,.0f}")
 if capacidade is not None and total_alocado > capacidade:
     st.warning(L["excede_aviso"])

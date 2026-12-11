@@ -166,6 +166,13 @@ div[role="radiogroup"] > label:has(input:checked) {
 }
 div[role="radiogroup"] > label:has(input:checked) p { color: #0E2A3D !important; font-weight: 800 !important; }
 
+/* Campos mais compactos (menos altura, letra mais pequena nas etiquetas) */
+div[data-baseweb="input"] input, div[data-baseweb="textarea"] textarea { padding-top: 7px !important; padding-bottom: 7px !important; font-size: 0.92rem !important; }
+div[data-baseweb="select"] > div { min-height: 38px !important; font-size: 0.92rem !important; }
+[data-testid="stWidgetLabel"] p { font-size: 0.85rem !important; margin-bottom: 2px !important; }
+[data-testid="stVerticalBlock"] { gap: 0.75rem; }
+[data-testid="stDataFrame"], [data-testid="stDataFrameResizable"] { border-radius: 12px; overflow: hidden; border: 1px solid rgba(194,154,75,0.25); }
+
 /* Campos arredondados e foco dourado */
 div[data-baseweb="input"], div[data-baseweb="select"] > div, div[data-baseweb="textarea"] {
     border-radius: 12px !important;

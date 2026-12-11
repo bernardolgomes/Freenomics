@@ -5,7 +5,8 @@ import plotly.graph_objects as go
 from datetime import datetime
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
-from utils import show_logo, demo_bar, next_step
+import pandas as pd
+from utils import show_logo, demo_bar, next_step, editar_tabela, texto_limpo, numero_limpo, tabela_dica
 import auth
 from translations import CSS, FIX_DROPDOWNS_JS, PLOT_COLORS, COR_POSITIVO, COR_NEGATIVO, style_fig
 
@@ -216,57 +217,58 @@ demo_bar("patrimonio")
 cat_keys    = L["cat_keys"]
 cat_labels  = L["categorias"]
 
+COLS_PAT = ["nome", "valor", "moeda"]   # nomes internos (independentes da língua)
+
+
+def _df_pat(items):
+    """DataFrame base de uma categoria (colunas internas, tipos estáveis)."""
+    df = pd.DataFrame(list(items), columns=COLS_PAT)
+    df["nome"] = df["nome"].astype("object")
+    df["valor"] = df["valor"].astype("float64")
+    df["moeda"] = df["moeda"].astype("object")
+    return df
+
+
 for key in cat_keys + ["passivos"]:
-    if f"pat_{key}" not in st.session_state:
-        st.session_state[f"pat_{key}"] = [
-            {"nome": "", "valor": 0.0, "moeda": "EUR"}
-        ]
+    if f"pat_df_{key}" not in st.session_state:
+        st.session_state[f"pat_df_{key}"] = _df_pat([{"nome": "", "valor": 0.0, "moeda": "EUR"}])
+
+# Itens limpos de cada categoria (preenchido ao desenhar as tabelas, usado nos cálculos)
+ITEMS = {}
+
+
+def _limpar_itens(df):
+    """Do DataFrame do editor para lista de dicts segura (sem NaN, sem negativos, moeda válida)."""
+    itens = []
+    for r in df.to_dict("records"):
+        nome = texto_limpo(r.get("nome"))
+        valor = numero_limpo(r.get("valor"))
+        moeda = texto_limpo(r.get("moeda")).upper()
+        if moeda not in ("EUR", "USD"):
+            moeda = "EUR"
+        if not nome and valor == 0.0:
+            continue  # linha vazia
+        itens.append({"nome": nome, "valor": valor, "moeda": moeda})
+    return itens
+
 
 # ── FUNÇÃO PARA RENDERIZAR UMA CATEGORIA ─────────────────────
 def render_categoria(key, titulo, cor_borda="#C29A4B"):
-    lista = st.session_state[f"pat_{key}"]
-    remover = None
-
     st.markdown(f"""
     <div style="border-left:4px solid {cor_borda};padding-left:12px;margin-bottom:8px;">
         <p style="color:#FAF8F3;font-size:1.1rem;font-weight:700;margin:0;">{titulo}</p>
     </div>""", unsafe_allow_html=True)
 
-    for i, item in enumerate(lista):
-        c1, c2, c3, c4 = st.columns([3, 2, 1, 0.4])
-        with c1:
-            lista[i]["nome"] = st.text_input(
-                L["nome_label"], value=item["nome"],
-                key=f"{key}_nome_{i}",
-                placeholder=LX["ex_nome"],
-                label_visibility="collapsed" if i > 0 else "visible")
-        with c2:
-            lista[i]["valor"] = st.number_input(
-                L["valor_label"], value=float(item["valor"]),
-                min_value=0.0, step=100.0, format="%.2f",
-                key=f"{key}_val_{i}",
-                label_visibility="collapsed" if i > 0 else "visible")
-        with c3:
-            lista[i]["moeda"] = st.selectbox(
-                L["moeda_label"], ["EUR", "USD"],
-                index=0 if item["moeda"] == "EUR" else 1,
-                key=f"{key}_mo_{i}",
-                label_visibility="collapsed" if i > 0 else "visible")
-        with c4:
-            if len(lista) > 1:
-                st.markdown("<br>" if i == 0 else "", unsafe_allow_html=True)
-                if st.button("🗑️", key=f"{key}_rm_{i}"):
-                    remover = i
-
-    if remover is not None:
-        lista.pop(remover)
-        st.rerun()
-
-    if st.button(L["btn_add"], key=f"{key}_add"):
-        lista.append({"nome": "", "valor": 0.0, "moeda": "EUR"})
-        st.rerun()
-
-    st.markdown("")
+    editado = editar_tabela(
+        f"pat_df_{key}", f"pat_ed_{key}",
+        {
+            "nome": st.column_config.TextColumn(L["nome_label"], help=LX["ex_nome"], width="large"),
+            "valor": st.column_config.NumberColumn(L["valor_label"], min_value=0.0, step=100.0,
+                                                   format="%.2f", default=0.0, width="medium"),
+            "moeda": st.column_config.SelectboxColumn(L["moeda_label"], options=["EUR", "USD"],
+                                                      default="EUR", width="small"),
+        })
+    ITEMS[key] = _limpar_itens(editado)
 
 # ── FUNÇÃO PARA SOMAR UMA CATEGORIA ──────────────────────────
 @st.cache_data(ttl=3600)
@@ -288,7 +290,7 @@ def total_categoria_eur(key):
     eurusd = get_eurusd_rate()
     usdeur = 1 / eurusd
     total = 0.0
-    for item in st.session_state[f"pat_{key}"]:
+    for item in ITEMS.get(key, []):
         v = item["valor"]
         if item["moeda"] == "USD":
             v = v * usdeur
@@ -297,6 +299,7 @@ def total_categoria_eur(key):
 
 # ── FORMULÁRIO ────────────────────────────────────────────────
 st.markdown("---")
+tabela_dica()
 
 # Ativos
 for key, label in zip(cat_keys, cat_labels):
@@ -323,7 +326,7 @@ if calcular:
     st.session_state["pat_resultado"] = {
         "totais": totais,
         "data": datetime.today().strftime("%Y-%m-%d %H:%M"),
-        "items": {key: list(st.session_state[f"pat_{key}"]) for key in cat_keys + ["passivos"]},
+        "items": {key: [dict(x) for x in ITEMS.get(key, [])] for key in cat_keys + ["passivos"]},
     }
 
 res = st.session_state.get("pat_resultado", {})
