@@ -13,6 +13,7 @@ import os
 import math
 import re
 from datetime import datetime
+from xml.sax.saxutils import escape as _xml_escape
 from openpyxl import load_workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
@@ -28,6 +29,7 @@ from reportlab.platypus import (
 )
 from reportlab.lib.enums import TA_CENTER
 from translations import CSS, FIX_DROPDOWNS_JS, LINGUAS, T_GERAL
+import glossario
 
 st.markdown(CSS, unsafe_allow_html=True)
 components.html(FIX_DROPDOWNS_JS, height=0)
@@ -207,6 +209,71 @@ T = {
     },
 }[lang]
 
+# Textos da página reorganizada em 3 passos (PDF + Excel num só clique).
+# Substituem as chaves antigas com o mesmo nome (btn_gerar, btn_gerar_excel, instrucao).
+T.update({
+    "🇵🇹 Português": {
+        "btn_gerar": "📄 Gerar relatório (PDF + Excel)",
+        "btn_dl_pdf": "⬇️ Descarregar PDF",
+        "btn_gerar_excel": "⬇️ Descarregar Excel",
+        "card_pdf_t": "PDF", "card_pdf_d": "Para ler e imprimir: tabelas e análise de cada secção.",
+        "card_xlsx_t": "Excel", "card_xlsx_d": "Para trabalhar os números: resumo com semáforo, glossário e comparação mensal.",
+        "passo1": "1. Escolher secções", "passo2": "2. Gerar", "passo3": "3. Comparar com o mês anterior (opcional)",
+        "estado_pronto": "✓ pronto", "estado_visitar": "○ visita primeiro",
+        "legenda_estado": "✓ pronto: já tens dados desta secção. ○ visita primeiro: abre essa página nesta sessão e gera os resultados.",
+        "gerar_ajuda": "Um clique gera os dois ficheiros. Se escolheres incluir a comparação no passo 3, o Excel leva também essa folha.",
+        "instrucao": "💡 Exporta todos os meses e guarda o Excel. No mês seguinte, carrega-o aqui para veres a tua evolução.",
+    },
+    "🇬🇧 English": {
+        "btn_gerar": "📄 Generate report (PDF + Excel)",
+        "btn_dl_pdf": "⬇️ Download PDF",
+        "btn_gerar_excel": "⬇️ Download Excel",
+        "card_pdf_t": "PDF", "card_pdf_d": "To read and print: tables and analysis for each section.",
+        "card_xlsx_t": "Excel", "card_xlsx_d": "To work with the numbers: summary with traffic lights, glossary and monthly comparison.",
+        "passo1": "1. Choose sections", "passo2": "2. Generate", "passo3": "3. Compare with last month (optional)",
+        "estado_pronto": "✓ ready", "estado_visitar": "○ visit first",
+        "legenda_estado": "✓ ready: you already have data for this section. ○ visit first: open that page in this session and generate the results.",
+        "gerar_ajuda": "One click creates both files. If you choose to include the comparison in step 3, the Excel also gets that sheet.",
+        "instrucao": "💡 Export every month and keep the Excel file. Next month, upload it here to see your progress.",
+    },
+    "🇫🇷 Français": {
+        "btn_gerar": "📄 Générer le rapport (PDF + Excel)",
+        "btn_dl_pdf": "⬇️ Télécharger le PDF",
+        "btn_gerar_excel": "⬇️ Télécharger l'Excel",
+        "card_pdf_t": "PDF", "card_pdf_d": "Pour lire et imprimer : tableaux et analyse de chaque section.",
+        "card_xlsx_t": "Excel", "card_xlsx_d": "Pour travailler les chiffres : résumé avec feux tricolores, glossaire et comparaison mensuelle.",
+        "passo1": "1. Choisir les sections", "passo2": "2. Générer", "passo3": "3. Comparer avec le mois précédent (facultatif)",
+        "estado_pronto": "✓ prêt", "estado_visitar": "○ visitez d'abord",
+        "legenda_estado": "✓ prêt : vous avez déjà des données pour cette section. ○ visitez d'abord : ouvrez cette page pendant cette session et générez les résultats.",
+        "gerar_ajuda": "Un clic crée les deux fichiers. Si vous choisissez d'inclure la comparaison à l'étape 3, l'Excel contient aussi cette feuille.",
+        "instrucao": "💡 Exportez chaque mois et conservez le fichier Excel. Le mois suivant, chargez-le ici pour voir votre évolution.",
+    },
+    "🇩🇪 Deutsch": {
+        "btn_gerar": "📄 Bericht erstellen (PDF + Excel)",
+        "btn_dl_pdf": "⬇️ PDF herunterladen",
+        "btn_gerar_excel": "⬇️ Excel herunterladen",
+        "card_pdf_t": "PDF", "card_pdf_d": "Zum Lesen und Drucken: Tabellen und Analyse jedes Abschnitts.",
+        "card_xlsx_t": "Excel", "card_xlsx_d": "Zum Arbeiten mit den Zahlen: Übersicht mit Ampel, Glossar und Monatsvergleich.",
+        "passo1": "1. Abschnitte wählen", "passo2": "2. Erstellen", "passo3": "3. Mit dem Vormonat vergleichen (optional)",
+        "estado_pronto": "✓ bereit", "estado_visitar": "○ zuerst besuchen",
+        "legenda_estado": "✓ bereit: Für diesen Abschnitt liegen schon Daten vor. ○ zuerst besuchen: Öffnen Sie diese Seite in dieser Sitzung und erzeugen Sie die Ergebnisse.",
+        "gerar_ajuda": "Ein Klick erstellt beide Dateien. Wenn Sie in Schritt 3 den Vergleich einbeziehen, enthält das Excel auch dieses Blatt.",
+        "instrucao": "💡 Exportieren Sie jeden Monat und bewahren Sie die Excel-Datei auf. Laden Sie sie im nächsten Monat hier hoch, um Ihre Entwicklung zu sehen.",
+    },
+    "🇪🇸 Español": {
+        "btn_gerar": "📄 Generar informe (PDF + Excel)",
+        "btn_dl_pdf": "⬇️ Descargar PDF",
+        "btn_gerar_excel": "⬇️ Descargar Excel",
+        "card_pdf_t": "PDF", "card_pdf_d": "Para leer e imprimir: tablas y análisis de cada sección.",
+        "card_xlsx_t": "Excel", "card_xlsx_d": "Para trabajar los números: resumen con semáforo, glosario y comparación mensual.",
+        "passo1": "1. Elegir secciones", "passo2": "2. Generar", "passo3": "3. Comparar con el mes anterior (opcional)",
+        "estado_pronto": "✓ listo", "estado_visitar": "○ visita primero",
+        "legenda_estado": "✓ listo: ya tienes datos de esta sección. ○ visita primero: abre esa página en esta sesión y genera los resultados.",
+        "gerar_ajuda": "Un clic crea los dos archivos. Si eliges incluir la comparación en el paso 3, el Excel también lleva esa hoja.",
+        "instrucao": "💡 Exporta cada mes y guarda el archivo Excel. El mes siguiente, cárgalo aquí para ver tu evolución.",
+    },
+}[lang])
+
 # ── TEXTOS DO CONTEÚDO DO RELATÓRIO (PDF e Excel) ─────────────
 # Cada chave tem 5 valores, pela ordem de LINGUAS: PT, EN, FR, DE, ES.
 _IDX = LINGUAS.index(lang)
@@ -301,8 +368,40 @@ _K = {
     "max_dd_medio": ("Max Drawdown médio", "Average Max Drawdown", "Drawdown max moyen", "Durchschn. Max. Drawdown", "Max Drawdown medio"),
     "yield_medio": ("Dividend Yield médio", "Average dividend yield", "Dividend Yield moyen", "Durchschn. Dividendenrendite", "Dividend Yield medio"),
     "pontuacao": ("Pontuação", "Score", "Score", "Punktzahl", "Puntuación"),
+    "o_que_significa": ("O que significa", "What it means", "Ce que cela signifie", "Was es bedeutet", "Qué significa"),
+    "referencia": ("Referência", "Reference", "Référence", "Richtwert", "Referencia"),
+    "estado": ("Estado", "Status", "État", "Status", "Estado"),
+    "como_ler": ("Como ler", "How to read", "Comment lire", "So lesen Sie das", "Cómo leer"),
+    "sh_glossario": ("Glossário", "Glossary", "Glossaire", "Glossar", "Glosario"),
+    "conceito": ("Conceito", "Concept", "Concept", "Begriff", "Concepto"),
 }
 X = {k: v[_IDX] for k, v in _K.items()}
+
+# ── LIMPEZA DE MARCAÇÃO MARKDOWN (função única, usada no PDF e no Excel) ─────
+_RE_NEGRITO = re.compile(r"\*\*(.+?)\*\*", re.S)
+_RE_ITALICO = re.compile(r"(?<![\w*])\*(?![\s*])(.+?)(?<![\s*])\*(?![\w*])", re.S)
+_RE_LISTA = re.compile(r"^[ \t]*\*[ \t]+", re.M)
+
+def limpar_md(texto, pdf=False):
+    """Remove a marcação markdown (**negrito**, *itálico*, '* item') de um texto.
+    pdf=False: devolve texto simples (Excel, células de tabelas).
+    pdf=True: devolve texto seguro para o Paragraph do reportlab: escapa &, < e >, converte
+    **texto** em <b>texto</b> e \\n em <br/>; o itálico é removido (evita tags mal aninhadas)."""
+    if texto is None:
+        return ""
+    t = str(texto)
+    if pdf:
+        t = _xml_escape(t)
+    t = _RE_LISTA.sub("• ", t)
+    if pdf:
+        t = _RE_NEGRITO.sub(r"<b>\1</b>", t)
+    else:
+        t = _RE_NEGRITO.sub(r"\1", t)
+        t = _RE_ITALICO.sub(r"\1", t)
+    t = t.replace("*", "")
+    if pdf:
+        t = t.replace("\r", "").replace("\n", "<br/>")
+    return t
 
 _RISCO_INSIGHT = (
     lambda t, v, c: f"{t} é o ativo com maior volatilidade ({v}%). Num cenário de crash severo (-50%), o capital de €{c:,.0f} reduziria para €{c*0.5:,.0f}.",
@@ -344,10 +443,20 @@ def _nome_cenario_obj(obj_data, chave):
 show_logo()
 st.title(T["titulo"])
 st.caption(T["subtitulo"])
-st.info(T["instrucao"])
 
-# ── SECÇÕES ──────────────────────────────────────────────────
-st.header(T["secoes_titulo"])
+# Dois cartões: deixam claro desde o início que se obtêm os dois formatos
+_ESTILO_CARTAO = ("border:1px solid rgba(194,154,75,0.55);border-radius:10px;"
+                  "padding:0.6rem 0.9rem;background:rgba(194,154,75,0.08);height:100%;")
+_col_c1, _col_c2 = st.columns(2)
+for _col, _t, _d in ((_col_c1, T["card_pdf_t"], T["card_pdf_d"]), (_col_c2, T["card_xlsx_t"], T["card_xlsx_d"])):
+    with _col:
+        st.markdown(
+            f'<div style="{_ESTILO_CARTAO}"><b>{_t}</b><br>'
+            f'<span style="font-size:0.85rem;opacity:0.8;">{_d}</span></div>',
+            unsafe_allow_html=True)
+
+# ── PASSO 1: SECÇÕES ─────────────────────────────────────────
+st.header(T["passo1"])
 
 disponiveis = {
     "orcamento":   ("export_orcamento",   T["sec_orcamento"]),
@@ -363,20 +472,24 @@ disponiveis = {
 
 selecionadas = {}
 itens = list(disponiveis.items())
-for inicio in range(0, len(itens), 4):
-    bloco = itens[inicio:inicio+4]
-    cols = st.columns(len(bloco))
+for inicio in range(0, len(itens), 3):
+    bloco = itens[inicio:inicio+3]
+    cols = st.columns(3)
     for col, (chave, (session_key, label)) in zip(cols, bloco):
         disponivel = session_key in st.session_state
+        estado_txt = T["estado_pronto"] if disponivel else T["estado_visitar"]
         with col:
-            marcado = st.checkbox(label, value=disponivel, disabled=not disponivel,
-                                  key=f"exp_chk_{chave}")
+            # a chave muda com a disponibilidade: ao visitar uma página, a caixa passa a vir marcada
+            marcado = st.checkbox(f"{label}  ({estado_txt})", value=disponivel, disabled=not disponivel,
+                                  key=f"exp_chk_{chave}_{int(disponivel)}")
             if disponivel and marcado:
                 selecionadas[chave] = st.session_state[session_key]
-            if not disponivel:
-                st.caption(f"ℹ️ {T['sem_dados']}")
+st.caption(T["legenda_estado"])
 
-st.markdown("---")
+# Os passos 2 e 3 são criados já, pela ordem em que aparecem; o passo 3 é preenchido primeiro
+# no código porque a opção de incluir a comparação é lida pelo botão do passo 2.
+passo_gerar = st.container()
+passo_comp = st.container()
 
 # ── GERADOR DE PDF ───────────────────────────────────────────
 def gerar_pdf_completo(secoes):
@@ -412,15 +525,11 @@ def gerar_pdf_completo(secoes):
     el.append(Paragraph(" · ".join(secs_incluidas), e_subcapa))
     el.append(PageBreak())
 
-    import re
-    def limpar_md(texto):
-        return re.sub(r"\*\*(.*?)\*\*", r"\1", texto)
-
     def tabela_metricas(dados_metricas, labels):
         cab = [X["ativo"]] + labels
         linhas = [cab]
         for t, m in dados_metricas.items():
-            linhas.append([t, f"{m['retorno_total']}%", f"{m['volatilidade']}%",
+            linhas.append([limpar_md(t), f"{m['retorno_total']}%", f"{m['volatilidade']}%",
                           f"{m['max_drawdown']}%", str(m['sharpe'])])
         tab = Table(linhas, colWidths=[3.5*cm, 3.5*cm, 3.5*cm, 3.5*cm, 3*cm])
         tab.setStyle(TableStyle([
@@ -445,9 +554,9 @@ def gerar_pdf_completo(secoes):
     def add_insight(texto):
         if not texto:
             return
-        for paragrafo in limpar_md(texto).split("\n\n"):
+        for paragrafo in str(texto).split("\n\n"):
             if paragrafo.strip():
-                el.append(Paragraph(paragrafo.strip(), e_corpo))
+                el.append(Paragraph(limpar_md(paragrafo.strip(), pdf=True), e_corpo))
         el.append(Spacer(1, 0.3*cm))
 
     # ── SECÇÃO ORÇAMENTO ──
@@ -463,7 +572,7 @@ def gerar_pdf_completo(secoes):
             ["", ""],
         ]
         for nome, valor in _por_lang(orc, "categorias_por_lang", "categorias") or []:
-            dados_o.append([nome, f"€{valor:,.0f}"])
+            dados_o.append([limpar_md(nome), f"€{valor:,.0f}"])
         tab_o = Table(dados_o, colWidths=[9*cm, 8*cm])
         tab_o.setStyle(TableStyle([
             ("FONTSIZE",(0,0),(-1,-1),9),
@@ -484,14 +593,14 @@ def gerar_pdf_completo(secoes):
         add_secao_titulo(T["sec_objetivos"])
         obj_data = secoes["objetivos"]
         for obj in obj_data.get("objetivos", []):
-            el.append(Paragraph(f"🎯 {obj['nome']}", e_h2))
+            el.append(Paragraph(f"🎯 {limpar_md(obj['nome'], pdf=True)}", e_h2))
             progresso = (obj["valor_atual"] / obj["valor_objetivo"] * 100) if obj["valor_objetivo"] else 0
             el.append(Paragraph(
                 f"{X['progresso']}: €{obj['valor_atual']:,.0f} / €{obj['valor_objetivo']:,.0f} ({progresso:.0f}%) · "
                 f"{X['aloc_mensal']}: €{obj['alocacao']:,.0f}", e_corpo))
             dados_g = [[X["cenario"], X["tempo_est"]]]
             for cenario, meses in obj.get("tempos_meses", {}).items():
-                dados_g.append([_nome_cenario_obj(obj_data, cenario), _tempo_txt(meses)])
+                dados_g.append([limpar_md(_nome_cenario_obj(obj_data, cenario)), _tempo_txt(meses)])
             tab_g = Table(dados_g, colWidths=[8.5*cm, 8.5*cm])
             tab_g.setStyle(TableStyle([
                 ("BACKGROUND",(0,0),(-1,0),AZUL), ("TEXTCOLOR",(0,0),(-1,0),colors.white),
@@ -511,10 +620,10 @@ def gerar_pdf_completo(secoes):
         add_secao_titulo(T["sec_patrimonio"])
         pat = secoes["patrimonio"]
         if pat.get("data"):
-            el.append(Paragraph(f"{X['calc_em']}: {pat['data']}", e_h2))
+            el.append(Paragraph(f"{X['calc_em']}: {limpar_md(pat['data'], pdf=True)}", e_h2))
         dados_p = [[X["categoria"], X["valor"]]]
         for nome, valor in _por_lang(pat, "categorias_por_lang", "categorias") or []:
-            dados_p.append([nome, f"€{valor:,.0f}"])
+            dados_p.append([limpar_md(nome), f"€{valor:,.0f}"])
         dados_p.append(["", ""])
         dados_p.append([X["tot_ativos"], f"€{pat['total_ativos']:,.0f}"])
         dados_p.append([X["tot_passivos"], f"€{pat['total_passivos']:,.0f}"])
@@ -542,8 +651,8 @@ def gerar_pdf_completo(secoes):
         dash = secoes["dashboard"]
         plabel = _por_lang(dash, "periodo_por_lang", "periodo_label")
         if plabel:
-            el.append(Paragraph(f"{X['periodo']}: {plabel}", e_h2))
-        labels = [X["retorno"], X["volatilidade"], X["max_dd"], X["sharpe"]]
+            el.append(Paragraph(f"{X['periodo']}: {limpar_md(plabel, pdf=True)}", e_h2))
+        labels =[X["retorno"], X["volatilidade"], X["max_dd"], X["sharpe"]]
         el.append(tabela_metricas(dash["metricas"], labels))
         el.append(Spacer(1, 0.4*cm))
         add_insight(_por_lang(dash, "insight_por_lang", "insight"))
@@ -554,14 +663,14 @@ def gerar_pdf_completo(secoes):
         comp = secoes["comparador"]
         plabel = _por_lang(comp, "periodo_por_lang", "periodo_label")
         if plabel:
-            el.append(Paragraph(f"{X['periodo']}: {plabel}", e_h2))
-        portfolios = comp.get("portfolios", [])
+            el.append(Paragraph(f"{X['periodo']}: {limpar_md(plabel, pdf=True)}", e_h2))
+        portfolios =comp.get("portfolios", [])
         if portfolios:
             cab = ["", X["retorno"], X["volatilidade"], X["max_dd"], X["sharpe"]]
             linhas_c = [cab]
             for p in portfolios:
                 m = p["metricas"]
-                linhas_c.append([nome_carteira(p), f"{m['retorno']}%", f"{m['vol']}%",
+                linhas_c.append([limpar_md(nome_carteira(p)),f"{m['retorno']}%", f"{m['vol']}%",
                                   f"{m['dd']}%", str(m['sharpe'])])
             # Larguras dinâmicas: primeira coluna maior, restantes divididas pelo espaço disponível (17cm úteis em A4)
             largura_nome = 5*cm
@@ -627,7 +736,7 @@ def gerar_pdf_completo(secoes):
         dados_r = [[X["ativo"], X["vol_anual"], X["var_dia"], X["nivel"]]]
         for t, m in risco["metricas"].items():
             nivel = X["alto"] if m["vol"] > 40 else (X["medio"] if m["vol"] > 20 else X["baixo"])
-            dados_r.append([t, f"{m['vol']:.1f}%", f"{m['var']:.2f}%", nivel])
+            dados_r.append([limpar_md(t), f"{m['vol']:.1f}%", f"{m['var']:.2f}%", nivel])
         tab_r = Table(dados_r, colWidths=[4*cm, 4.5*cm, 4.5*cm, 4*cm])
         tab_r.setStyle(TableStyle([
             ("BACKGROUND",(0,0),(-1,0),AZUL), ("TEXTCOLOR",(0,0),(-1,0),colors.white),
@@ -646,7 +755,7 @@ def gerar_pdf_completo(secoes):
         cenarios = T_GERAL[lang]["risco_cenarios"]
         dados_stress = [[X["cenario"], X["cap_rest"], X["perda_est"]]]
         for nome, pct in cenarios.items():
-            dados_stress.append([nome, f"€{capital*(1+pct):,.0f}", f"€{capital*pct:,.0f}"])
+            dados_stress.append([limpar_md(nome), f"€{capital*(1+pct):,.0f}", f"€{capital*pct:,.0f}"])
         tab_stress = Table(dados_stress, colWidths=[6*cm, 5.5*cm, 5.5*cm])
         tab_stress.setStyle(TableStyle([
             ("BACKGROUND",(0,0),(-1,0),AZUL), ("TEXTCOLOR",(0,0),(-1,0),colors.white),
@@ -671,7 +780,7 @@ def gerar_pdf_completo(secoes):
             el.append(Paragraph(f"{X['hist_cons']}: {div['anos']} {X['anos_u']}", e_h2))
         dados_d = [[X["ativo"], X["div_yield"], X["val_acao_ano"]]]
         for t, m in div["tickers"].items():
-            dados_d.append([t, f"{m['yield']}%", f"${m['rate']}"])
+            dados_d.append([limpar_md(t), f"{m['yield']}%", f"${m['rate']}"])
         tab_d = Table(dados_d, colWidths=[5.5*cm, 5.5*cm, 5.5*cm])
         tab_d.setStyle(TableStyle([
             ("BACKGROUND",(0,0),(-1,0),AZUL), ("TEXTCOLOR",(0,0),(-1,0),colors.white),
@@ -697,16 +806,16 @@ def gerar_pdf_completo(secoes):
         e_noticia_resumo = ParagraphStyle("nr", fontSize=8, textColor=colors.HexColor("#2A2A2A"),
                                           fontName="Helvetica", leading=12, spaceAfter=4)
         for ticker, artigos in secoes["noticias"].items():
-            el.append(Paragraph(f"● {ticker}", ParagraphStyle("tb", fontSize=11, textColor=DOURADO,
+            el.append(Paragraph(f"● {limpar_md(ticker, pdf=True)}", ParagraphStyle("tb", fontSize=11, textColor=DOURADO,
                                 fontName="Helvetica-Bold", spaceBefore=10, spaceAfter=4)))
             el.append(HRFlowable(width="100%", thickness=0.5, color=colors.HexColor("#E5DFD0")))
             for a in artigos:
-                el.append(Paragraph(a["titulo"], e_noticia_titulo))
+                el.append(Paragraph(limpar_md(a["titulo"], pdf=True), e_noticia_titulo))
                 meta = f"{a['fonte']}  ·  {a['data']}" if a["fonte"] or a["data"] else ""
                 if meta:
-                    el.append(Paragraph(meta, e_noticia_meta))
+                    el.append(Paragraph(limpar_md(meta, pdf=True), e_noticia_meta))
                 if a["resumo"]:
-                    el.append(Paragraph(a["resumo"] + "...", e_noticia_resumo))
+                    el.append(Paragraph(limpar_md(a["resumo"], pdf=True) + "...", e_noticia_resumo))
             el.append(Spacer(1, 0.3*cm))
 
     # ── ORDEM DO RELATÓRIO E QUEBRAS DE PÁGINA AUTOMÁTICAS ────────
@@ -1012,23 +1121,103 @@ def _escrever_tabela(ws, linha_cab, cab, linhas, fmt=None, fonte=None):
             if ft:
                 cel.font = ft
 
+def _altura_linha(*textos_larguras, base=15, minimo=20):
+    """Altura estimada (pontos) de uma linha com células de texto quebrado: pares (texto, largura da coluna)."""
+    n = 1
+    for texto, larg in textos_larguras:
+        if texto:
+            n = max(n, sum(math.ceil(max(len(p), 1) / (larg * 1.05)) for p in str(texto).split("\n")))
+    return max(minimo, n * base)
+
+def _limpar_workbook(wb):
+    """Remove marcação markdown (**, *) de todo o texto escrito nas células."""
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for cel in row:
+                if isinstance(cel.value, str) and "*" in cel.value:
+                    cel.value = limpar_md(cel.value)
+
 def _escrever_resumo(ws, metricas):
-    ncols = 4
+    # Colunas A-D são lidas pela comparação mensal (Chave, Métrica, Valor, Unidade): não mexer na ordem.
+    # As colunas novas (O que significa, Referência, Estado) ficam à direita.
+    ncols = 7
     _titulo_folha(ws, f"Freenomics · {X['sh_resumo']}", ncols)
     ws.cell(3, 2, X["gerado_em"]).font = Font(bold=True, color=_AZUL)
     ws.cell(3, 3, datetime.now().strftime("%Y-%m-%d %H:%M")).alignment = Alignment(horizontal="left")
     ws.cell(4, 2, X["lingua"]).font = Font(bold=True, color=_AZUL)
     ws.cell(4, 3, lang).alignment = Alignment(horizontal="left")
-    linhas = [[k, label, v, u] for k, label, v, u in metricas]
+    contexto = {k: v for k, _, v, _ in metricas}
+    linhas, estados = [], []
+    for k, label, v, u in metricas:
+        c = glossario.conceito_da_chave(k, lang)
+        est = glossario.avaliar(k, v, contexto)
+        estados.append(est)
+        linhas.append([k, label, v, u, c["definicao"] if c else "", c["referencia"] if c else "",
+                       glossario.rotulo_estado(est, lang) if est else ""])
     _escrever_tabela(
-        ws, 6, [X["chave"], X["metrica"], X["valor"], X["unidade"]], linhas,
+        ws, 6, [X["chave"], X["metrica"], X["valor"], X["unidade"],
+                X["o_que_significa"], X["referencia"], X["estado"]], linhas,
         fmt=lambda i, j: _FMT_VAL.get(linhas[i][3], "#,##0.00") if j == 3 else None,
         fonte=lambda i, j: Font(color="9CA3AF", size=9) if j == 1 else None,
     )
-    for i in range(len(linhas)):
-        ws.cell(7 + i, 4).alignment = Alignment(horizontal="center", vertical="center")
-    ws.freeze_panes = "A7"
     _ajustar_larguras(ws)
+    larg_e, larg_f = 50, 58
+    for i, est in enumerate(estados):
+        r = 7 + i
+        ws.cell(r, 4).alignment = Alignment(horizontal="center", vertical="center")
+        for col in (5, 6):
+            ws.cell(r, col).alignment = Alignment(vertical="center", wrap_text=True)
+        g = ws.cell(r, 7)
+        g.alignment = Alignment(horizontal="center", vertical="center")
+        if est:
+            cor = glossario.CORES_ESTADO[est]
+            g.fill = PatternFill("solid", fgColor=cor["fundo"])
+            g.font = Font(bold=True, color=cor["texto"])
+        ws.row_dimensions[r].height = _altura_linha((linhas[i][4], larg_e), (linhas[i][5], larg_f))
+    ws.column_dimensions["E"].width = larg_e
+    ws.column_dimensions["F"].width = larg_f
+    ws.column_dimensions["G"].width = 14
+    ws.freeze_panes = "A7"
+
+def _painel_como_ler(ws, secao):
+    """Painel 'Como ler' à direita da tabela (uma coluna vazia de intervalo): por conceito, uma linha com
+    o nome e a definição e outra com a referência. Sem quebra de linha, para não alargar as linhas da tabela
+    (o texto transborda para as colunas vazias à direita)."""
+    conceitos = glossario.conceitos_secao(secao, lang)
+    if not conceitos:
+        return
+    col = ws.max_column + 2
+    for c in (col, col + 1):
+        cel = ws.cell(3, c)
+        cel.fill = _FILL_OURO
+        cel.font = Font(bold=True, color=_AZUL)
+        cel.alignment = Alignment(vertical="center")
+    ws.cell(3, col, X["como_ler"])
+    r = 4
+    for c in conceitos:
+        ws.cell(r, col, c["nome"]).font = Font(bold=True, color=_AZUL)
+        ws.cell(r, col + 1, c["definicao"]).font = Font(color="374151")
+        ref = ws.cell(r + 1, col + 1, f"{X['referencia']}: {c['referencia']}")
+        ref.font = Font(italic=True, color="6B7280", size=9)
+        r += 2
+    ws.column_dimensions[ws.cell(3, col).column_letter].width = 30
+    ws.column_dimensions[ws.cell(3, col + 1).column_letter].width = 90
+
+def _escrever_glossario(ws):
+    cab = [X["conceito"], X["o_que_significa"], X["referencia"]]
+    _titulo_folha(ws, f"Freenomics · {X['sh_glossario']}", len(cab))
+    linhas = [[c["nome"], c["definicao"], c["referencia"]] for c in glossario.todos(lang)]
+    _escrever_tabela(ws, 3, cab, linhas,
+                     fonte=lambda i, j: Font(bold=True, color=_AZUL) if j == 1 else None)
+    larguras = (30, 60, 70)
+    for letra, larg in zip("ABC", larguras):
+        ws.column_dimensions[letra].width = larg
+    for i, linha in enumerate(linhas):
+        r = 4 + i
+        for j in range(1, 4):
+            ws.cell(r, j).alignment = Alignment(vertical="center", wrap_text=True)
+        ws.row_dimensions[r].height = _altura_linha(*zip(linha, larguras))
+    ws.freeze_panes = "A4"
 
 def _escrever_comparacao(ws, linhas_cmp):
     # A coluna D (Atual) é numérica ou vazia e a unidade fica na última coluna, para que esta folha
@@ -1173,6 +1362,7 @@ def gerar_excel_completo(secoes, comparacao=None):
     ORDEM = ["orcamento", "objetivos", "patrimonio", "dashboard", "comparador",
              "simulador", "risco", "dividendos", "noticias"]
 
+    primeira_folha = {}
     with pd.ExcelWriter(buffer, engine="openpyxl") as writer:
         algum_dado = False
         for chave in ORDEM:
@@ -1184,6 +1374,8 @@ def gerar_excel_completo(secoes, comparacao=None):
                 # cabeçalho na linha 3: as linhas 1-2 ficam para o título dourado
                 df.to_excel(writer, sheet_name=nome_folha[:31], index=False, startrow=2)
                 algum_dado = True
+                # a 1ª folha de cada secção recebe o painel "Como ler"
+                primeira_folha.setdefault(chave, nome_folha[:31])
         if not algum_dado:
             pd.DataFrame({X["aviso_col"]: [X["sem_export"]]}).to_excel(
                 writer, sheet_name="Freenomics", index=False, startrow=2)
@@ -1191,11 +1383,17 @@ def gerar_excel_completo(secoes, comparacao=None):
     # Segunda passagem com openpyxl: formatação, folha Resumo (1ª) e folha Comparação (opcional)
     buffer.seek(0)
     wb = load_workbook(buffer)
+    _limpar_workbook(wb)  # sem "**" nem "*" de marcação nos textos das células
     for ws in wb.worksheets:
         _formatar_folha_pandas(ws, ws.title)
+    for chave, nome in primeira_folha.items():
+        if nome in wb.sheetnames:
+            _painel_como_ler(wb[nome], chave)
     _escrever_resumo(wb.create_sheet(X["sh_resumo"][:31], 0), metricas_resumo(secoes))
     if comparacao:
         _escrever_comparacao(wb.create_sheet(X["sh_comparacao"][:31]), comparacao)
+    _escrever_glossario(wb.create_sheet(X["sh_glossario"][:31]))
+    _limpar_workbook(wb)
     # só a primeira folha selecionada/ativa (senão o Excel abre em modo de grupo)
     wb.active = 0
     for i, ws in enumerate(wb.worksheets):
@@ -1211,87 +1409,96 @@ dados_excel = dict(selecionadas)
 if st.session_state.get("export_analise_acao"):
     dados_excel["analise_acao"] = st.session_state["export_analise_acao"]
 
-# ── COMPARAR COM UM RELATÓRIO ANTERIOR ───────────────────────
-st.header(T["comp_titulo"])
-comparacao = None
-if not auth.has_full_access():
-    auth.render_locked_section("comparar")
-else:
+# ── PASSO 3: COMPARAR COM O MÊS ANTERIOR (preenche o contentor criado antes) ──
+def _render_comparacao():
+    """Desenha o passo 3 e devolve as linhas da comparação a incluir no Excel (ou None)."""
+    st.header(T["passo3"])
+    st.caption(T["instrucao"])
+    if not auth.has_full_access():
+        auth.render_locked_section("comparar")
+        return None
     ficheiro_ant = st.file_uploader(T["comp_upload"], type=["xlsx"], key="exp_comp_upload")
-    if ficheiro_ant is not None:
-        anterior, leitura_ok = None, True
-        try:
-            anterior = ler_resumo_xlsx(ficheiro_ant)
-        except Exception:
-            leitura_ok = False
-            st.error(T["comp_invalido"])
-        if leitura_ok and anterior is None:
-            st.error(T["comp_sem_resumo"])
-        elif leitura_ok:
-            atual = {c: (l, v, u) for c, l, v, u in metricas_resumo(dados_excel)}
-            if not atual:
-                st.warning(T["comp_sem_atual"])
+    if ficheiro_ant is None:
+        return None
+    try:
+        anterior = ler_resumo_xlsx(ficheiro_ant)
+    except Exception:
+        st.error(T["comp_invalido"])
+        return None
+    if anterior is None:
+        st.error(T["comp_sem_resumo"])
+        return None
+    atual = {c: (l, v, u) for c, l, v, u in metricas_resumo(dados_excel)}
+    if not atual:
+        st.warning(T["comp_sem_atual"])
+        return None
+    linhas_cmp = comparar_metricas(anterior, atual)
+    if not any(l["anterior"] is not None and l["atual"] is not None for l in linhas_cmp):
+        st.warning(T["comp_sem_comum"])
+        return None
+    df_cmp = pd.DataFrame([{
+        X["metrica"]: l["label"],
+        X["anterior"]: _txt_valor(l["anterior"], l["unidade"]),
+        X["atual"]: _txt_valor(l["atual"], l["unidade"]),
+        X["variacao"]: ("-" if l["var"] is None else f"{_seta(l['var'])} {_txt_valor(l['var'], l['unidade'], sinal=True)}"),
+        X["variacao_pct"]: ("-" if l["pct"] is None else f"{l['pct']:+.1f}%"),
+    } for l in linhas_cmp])
+    cores_ecra = {"melhor": "color:#4CAF50;font-weight:600", "pior": "color:#F44336;font-weight:600",
+                  "neutro": "color:#9CA3AF"}
+
+    def _estilo_cmp(df):
+        css = pd.DataFrame("", index=df.index, columns=df.columns)
+        for i, l in enumerate(linhas_cmp):
+            css.iloc[i, -2:] = cores_ecra[l["estado"]]
+        return css
+
+    try:
+        st.dataframe(df_cmp.style.apply(_estilo_cmp, axis=None),
+                     use_container_width=True, hide_index=True)
+    except Exception:
+        st.dataframe(df_cmp, use_container_width=True, hide_index=True)
+    st.caption(T["comp_legenda"])
+    if st.checkbox(T["comp_incluir"], key="exp_comp_incluir"):
+        return linhas_cmp
+    return None
+
+with passo_comp:
+    comparacao = _render_comparacao()
+
+# ── PASSO 2: GERAR (PDF + Excel num só clique) ───────────────
+with passo_gerar:
+    st.header(T["passo2"])
+    if not auth.has_full_access():
+        # Utilizador gratuito: pode escolher as secções, mas gerar/descarregar fica bloqueado
+        auth.render_locked_section("exportar")
+    else:
+        st.caption(T["gerar_ajuda"])
+        if st.button(T["btn_gerar"], use_container_width=True, type="primary"):
+            if not selecionadas:
+                st.error(T["seleciona_uma"])
             else:
-                linhas_cmp = comparar_metricas(anterior, atual)
-                if not any(l["anterior"] is not None and l["atual"] is not None for l in linhas_cmp):
-                    st.warning(T["comp_sem_comum"])
-                else:
-                    df_cmp = pd.DataFrame([{
-                        X["metrica"]: l["label"],
-                        X["anterior"]: _txt_valor(l["anterior"], l["unidade"]),
-                        X["atual"]: _txt_valor(l["atual"], l["unidade"]),
-                        X["variacao"]: ("-" if l["var"] is None else f"{_seta(l['var'])} {_txt_valor(l['var'], l['unidade'], sinal=True)}"),
-                        X["variacao_pct"]: ("-" if l["pct"] is None else f"{l['pct']:+.1f}%"),
-                    } for l in linhas_cmp])
-                    cores_ecra = {"melhor": "color:#4CAF50;font-weight:600", "pior": "color:#F44336;font-weight:600",
-                                  "neutro": "color:#9CA3AF"}
+                with st.status(T["a_gerar"], expanded=False) as status:
+                    pdf = gerar_pdf_completo(selecionadas)
+                    excel = gerar_excel_completo(dados_excel, comparacao)
+                    status.update(label=T["sucesso"], state="complete")
 
-                    def _estilo_cmp(df):
-                        css = pd.DataFrame("", index=df.index, columns=df.columns)
-                        for i, l in enumerate(linhas_cmp):
-                            css.iloc[i, -2:] = cores_ecra[l["estado"]]
-                        return css
-
-                    try:
-                        st.dataframe(df_cmp.style.apply(_estilo_cmp, axis=None),
-                                     use_container_width=True, hide_index=True)
-                    except Exception:
-                        st.dataframe(df_cmp, use_container_width=True, hide_index=True)
-                    st.caption(T["comp_legenda"])
-                    if st.checkbox(T["comp_incluir"], key="exp_comp_incluir"):
-                        comparacao = linhas_cmp
-
-# ── BOTÃO GERAR ──────────────────────────────────────────────
-if not auth.has_full_access():
-    # Utilizador gratuito: pode escolher as secções, mas gerar/descarregar fica bloqueado
-    auth.render_locked_section("exportar")
-elif st.button(T["btn_gerar"], use_container_width=True, type="primary"):
-    if not selecionadas:
-        st.error(T["seleciona_uma"])
-        st.stop()
-
-    with st.status(T["a_gerar"], expanded=False) as status:
-        pdf = gerar_pdf_completo(selecionadas)
-        excel = gerar_excel_completo(dados_excel, comparacao)
-        status.update(label=T["sucesso"], state="complete")
-
-    col_pdf, col_excel = st.columns(2)
-    with col_pdf:
-        st.download_button(
-            label=T["btn_gerar"],
-            data=pdf,
-            file_name=T["pdf_nome"],
-            mime="application/pdf",
-            use_container_width=True,
-        )
-    with col_excel:
-        st.download_button(
-            label=T["btn_gerar_excel"],
-            data=excel,
-            file_name=f"Freenomics_Relatorio_{datetime.today().strftime('%Y-%m-%d')}.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            use_container_width=True,
-        )
+                col_pdf, col_excel = st.columns(2)
+                with col_pdf:
+                    st.download_button(
+                        label=T["btn_dl_pdf"],
+                        data=pdf,
+                        file_name=T["pdf_nome"],
+                        mime="application/pdf",
+                        use_container_width=True,
+                    )
+                with col_excel:
+                    st.download_button(
+                        label=T["btn_gerar_excel"],
+                        data=excel,
+                        file_name=f"Freenomics_Relatorio_{datetime.today().strftime('%Y-%m-%d')}.xlsx",
+                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        use_container_width=True,
+                    )
 
 st.markdown("---")
 st.caption(T["rodape"])

@@ -35,7 +35,7 @@ L = {
             "Objetivos: simula quanto tempo falta para cada objetivo em vários cenários",
             "Dashboard, Comparador e Simulador: analisa e testa a tua carteira de investimentos",
             "Dividendos, Risco e Notícias: acompanha o que importa sobre os teus ativos",
-            "Exportar Relatório: leva a tua análise contigo em PDF ou Excel",
+            "Exportar Relatório: leva a tua análise em PDF e em Excel, com resumo, glossário e comparação mês a mês",
         ],
         "btn_comecar": "🚀 Começar agora",
         "btn_precos": "✨ Ver planos",
@@ -61,7 +61,7 @@ L = {
             "Goals: simulate how long each goal takes under different scenarios",
             "Dashboard, Comparator and Simulator: analyze and test your investment portfolio",
             "Dividends, Risk and News: keep track of what matters about your assets",
-            "Export Report: take your analysis with you as PDF or Excel",
+            "Export Report: take your analysis with you as PDF and Excel, with a summary, glossary and month-over-month comparison",
         ],
         "btn_comecar": "🚀 Get started",
         "btn_precos": "✨ See plans",
@@ -87,7 +87,7 @@ L = {
             "Objectifs : simulez le temps nécessaire pour chaque objectif selon différents scénarios",
             "Dashboard, Comparateur et Simulateur : analysez et testez votre portefeuille",
             "Dividendes, Risque et Actualités : suivez ce qui compte sur vos actifs",
-            "Exporter Rapport : emportez votre analyse en PDF ou Excel",
+            "Exporter Rapport : emportez votre analyse en PDF et en Excel, avec résumé, glossaire et comparaison mois par mois",
         ],
         "btn_comecar": "🚀 Commencer",
         "btn_precos": "✨ Voir les tarifs",
@@ -113,7 +113,7 @@ L = {
             "Ziele: simuliere, wie lange jedes Ziel unter verschiedenen Szenarien dauert",
             "Dashboard, Vergleich und Simulator: analysiere und teste dein Portfolio",
             "Dividenden, Risiko und Nachrichten: verfolge, was bei deinen Anlagen wichtig ist",
-            "Bericht exportieren: nimm deine Analyse als PDF oder Excel mit",
+            "Bericht exportieren: nimm deine Analyse als PDF und Excel mit, mit Zusammenfassung, Glossar und Monatsvergleich",
         ],
         "btn_comecar": "🚀 Jetzt starten",
         "btn_precos": "✨ Preise ansehen",
@@ -139,7 +139,7 @@ L = {
             "Objetivos: simula cuánto tiempo falta para cada objetivo en varios escenarios",
             "Dashboard, Comparador y Simulador: analiza y prueba tu cartera de inversión",
             "Dividendos, Riesgo y Noticias: sigue lo importante sobre tus activos",
-            "Exportar Informe: llévate tu análisis en PDF o Excel",
+            "Exportar Informe: llévate tu análisis en PDF y Excel, con resumen, glosario y comparación mes a mes",
         ],
         "btn_comecar": "🚀 Empezar ahora",
         "btn_precos": "✨ Ver planes",
@@ -211,6 +211,64 @@ INICIO = {
     },
 }[lang]
 
+FAZER = {
+    "🇵🇹 Português": {
+        "titulo": "✨ O que podes fazer",
+        "cards": [
+            ("🧾", "Orçamento", "Vê quanto sobra por mês e a tua taxa de poupança."),
+            ("🎯", "Objetivos", "Simula quanto tempo falta para cada objetivo."),
+            ("💎", "Património", "Regista o que tens e o que deves."),
+            ("📈", "Carteira e risco", "Acompanha os investimentos e mede o risco."),
+            ("🔎", "Análise de ação", "Avalia uma ação com indicadores claros."),
+            ("📄", "Relatório PDF e Excel", "Exporta com resumo, glossário e comparação mês a mês."),
+        ],
+    },
+    "🇬🇧 English": {
+        "titulo": "✨ What you can do",
+        "cards": [
+            ("🧾", "Budget", "See what is left each month and your savings rate."),
+            ("🎯", "Goals", "Simulate how long each goal takes."),
+            ("💎", "Net Worth", "Record what you own and owe."),
+            ("📈", "Portfolio and risk", "Track your investments and measure risk."),
+            ("🔎", "Stock analysis", "Assess a stock with clear indicators."),
+            ("📄", "PDF and Excel report", "Export with a summary, glossary and month-over-month comparison."),
+        ],
+    },
+    "🇫🇷 Français": {
+        "titulo": "✨ Ce que vous pouvez faire",
+        "cards": [
+            ("🧾", "Budget", "Voyez ce qu'il reste chaque mois et votre taux d'épargne."),
+            ("🎯", "Objectifs", "Simulez le temps nécessaire pour chaque objectif."),
+            ("💎", "Patrimoine", "Enregistrez ce que vous possédez et devez."),
+            ("📈", "Portefeuille et risque", "Suivez vos investissements et mesurez le risque."),
+            ("🔎", "Analyse d'action", "Évaluez une action avec des indicateurs clairs."),
+            ("📄", "Rapport PDF et Excel", "Exportez avec résumé, glossaire et comparaison mois par mois."),
+        ],
+    },
+    "🇩🇪 Deutsch": {
+        "titulo": "✨ Was du tun kannst",
+        "cards": [
+            ("🧾", "Budget", "Sieh, was jeden Monat übrig bleibt, und deine Sparquote."),
+            ("🎯", "Ziele", "Simuliere, wie lange jedes Ziel dauert."),
+            ("💎", "Vermögen", "Erfasse, was du besitzt und schuldest."),
+            ("📈", "Portfolio und Risiko", "Verfolge deine Anlagen und miss das Risiko."),
+            ("🔎", "Aktienanalyse", "Bewerte eine Aktie mit klaren Kennzahlen."),
+            ("📄", "PDF- und Excel-Bericht", "Exportiere mit Zusammenfassung, Glossar und Monatsvergleich."),
+        ],
+    },
+    "🇪🇸 Español": {
+        "titulo": "✨ Qué puedes hacer",
+        "cards": [
+            ("🧾", "Presupuesto", "Mira cuánto sobra cada mes y tu tasa de ahorro."),
+            ("🎯", "Objetivos", "Simula cuánto tarda cada objetivo."),
+            ("💎", "Patrimonio", "Registra lo que tienes y lo que debes."),
+            ("📈", "Cartera y riesgo", "Sigue tus inversiones y mide el riesgo."),
+            ("🔎", "Análisis de acción", "Evalúa una acción con indicadores claros."),
+            ("📄", "Informe PDF y Excel", "Exporta con resumen, glosario y comparación mes a mes."),
+        ],
+    },
+}[lang]
+
 paginas = st.session_state.get("_paginas") or {}
 
 
@@ -257,6 +315,18 @@ for n, (col, (tit, txt, lbl)) in enumerate(zip(cols_p, INICIO["passos"]), start=
         else:
             _link("analise", INICIO["l_analise"])
             _link("carteira", INICIO["l_carteira"])
+
+st.markdown("---")
+st.markdown(f"#### {FAZER['titulo']}")
+for _ini in (0, 3):
+    _cols_f = st.columns(3)
+    for _col, (_ic, _tit, _txt) in zip(_cols_f, FAZER["cards"][_ini:_ini + 3]):
+        with _col:
+            st.markdown(f"""
+            <div class="fn-card" style="padding:14px 16px;margin-bottom:12px;">
+                <p class="fn-tit" style="font-size:1rem;">{_ic} {_tit}</p>
+                <p class="fn-txt" style="font-size:0.88rem;">{_txt}</p>
+            </div>""", unsafe_allow_html=True)
 
 st.markdown("---")
 

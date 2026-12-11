@@ -2,8 +2,9 @@ import streamlit as st
 import streamlit.components.v1 as components
 import yfinance as yf
 import requests
+import re
+import html as _html
 import xml.etree.ElementTree as ET
-from datetime import datetime
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from utils import show_logo
@@ -16,7 +17,7 @@ lang = st.session_state.get("lang", "🇵🇹 Português")
 L = {
     "🇵🇹 Português": {
         "titulo": "Notícias",
-        "subtitulo": "Notícias de mercado actualizadas · ações, cripto e imobiliário.",
+        "subtitulo": "Notícias de mercado atualizadas · ações, cripto e imobiliário.",
         "tipo_label": "Tipo de notícias",
         "tipo_acoes": "📈 Ações & ETFs",
         "tipo_cripto": "₿ Cripto",
@@ -44,7 +45,7 @@ L = {
             "🇪🇸 Espanha": "mercado inmobiliario España",
         },
         "imob_reits": "ETFs Imobiliários (REIT)",
-        "imob_reits_hint": "Adiciona também notícias de REITs como VNQ (EUA), IUKP.L (UK)",
+        "imob_reits_hint": "Para REITs, usa o separador Ações & ETFs com tickers como VNQ (EUA) ou IUKP.L (UK)",
     },
     "🇬🇧 English": {
         "titulo": "News",
@@ -76,7 +77,7 @@ L = {
             "🇪🇸 Spain": "mercado inmobiliario España",
         },
         "imob_reits": "Real Estate ETFs (REITs)",
-        "imob_reits_hint": "Also add REIT news: VNQ (USA), IUKP.L (UK), EGL.L (Europe)",
+        "imob_reits_hint": "For REITs, use the Stocks & ETFs tab with tickers like VNQ (USA) or IUKP.L (UK)",
     },
     "🇫🇷 Français": {
         "titulo": "Actualités",
@@ -107,7 +108,7 @@ L = {
             "🇪🇸 Espagne": "mercado inmobiliario España",
         },
         "imob_reits": "ETFs Immobiliers (REITs)",
-        "imob_reits_hint": "Ajoutez aussi: VNQ (USA), IUKP.L (UK)",
+        "imob_reits_hint": "Pour les REITs, utilisez l'onglet Actions & ETFs avec VNQ (USA) ou IUKP.L (UK)",
     },
     "🇩🇪 Deutsch": {
         "titulo": "Nachrichten",
@@ -138,7 +139,7 @@ L = {
             "🇫🇷 Frankreich": "marché immobilier France",
         },
         "imob_reits": "Immobilien-ETFs (REITs)",
-        "imob_reits_hint": "Fügen Sie auch hinzu: VNQ (USA), IUKP.L (UK)",
+        "imob_reits_hint": "Für REITs nutze den Tab Aktien & ETFs mit Tickern wie VNQ (USA) oder IUKP.L (UK)",
     },
     "🇪🇸 Español": {
         "titulo": "Noticias",
@@ -169,123 +170,62 @@ L = {
             "🇫🇷 Francia": "marché immobilier France",
         },
         "imob_reits": "ETFs Inmobiliarios (REITs)",
-        "imob_reits_hint": "Añade también: VNQ (EE.UU.), IUKP.L (UK)",
+        "imob_reits_hint": "Para REITs, usa la pestaña Acciones & ETFs con VNQ (EE.UU.) o IUKP.L (UK)",
     },
 }.get(lang, None) or {}
 
 EXTRA = {
-    "🇵🇹 Português": {"ex": "ex:", "min_tipo": "Seleciona pelo menos um tipo de notícias."},
-    "🇬🇧 English": {"ex": "e.g.", "min_tipo": "Select at least one news type."},
-    "🇫🇷 Français": {"ex": "ex :", "min_tipo": "Sélectionnez au moins un type d'actualités."},
-    "🇩🇪 Deutsch": {"ex": "z. B.", "min_tipo": "Wählen Sie mindestens einen Nachrichtentyp aus."},
-    "🇪🇸 Español": {"ex": "ej:", "min_tipo": "Selecciona al menos un tipo de noticias."},
+    "🇵🇹 Português": {"ex": "ex:", "min_tipo": "Seleciona pelo menos um tipo de notícias.",
+                      "sugestoes": "Sugestões populares (clica para acrescentar)",
+                      "ler_curto": "Ler ↗",
+                      "sem_tickers": "Escreve um ticker ou escolhe uma sugestão para ver notícias."},
+    "🇬🇧 English": {"ex": "e.g.", "min_tipo": "Select at least one news type.",
+                    "sugestoes": "Popular suggestions (click to add)",
+                    "ler_curto": "Read ↗",
+                    "sem_tickers": "Type a ticker or pick a suggestion to see news."},
+    "🇫🇷 Français": {"ex": "ex :", "min_tipo": "Sélectionnez au moins un type d'actualités.",
+                     "sugestoes": "Suggestions populaires (cliquez pour ajouter)",
+                     "ler_curto": "Lire ↗",
+                     "sem_tickers": "Saisissez un ticker ou choisissez une suggestion pour voir les actualités."},
+    "🇩🇪 Deutsch": {"ex": "z. B.", "min_tipo": "Wählen Sie mindestens einen Nachrichtentyp aus.",
+                    "sugestoes": "Beliebte Vorschläge (zum Hinzufügen klicken)",
+                    "ler_curto": "Lesen ↗",
+                    "sem_tickers": "Gib einen Ticker ein oder wähle einen Vorschlag, um Nachrichten zu sehen."},
+    "🇪🇸 Español": {"ex": "ej:", "min_tipo": "Selecciona al menos un tipo de noticias.",
+                    "sugestoes": "Sugerencias populares (haz clic para añadir)",
+                    "ler_curto": "Leer ↗",
+                    "sem_tickers": "Escribe un ticker o elige una sugerencia para ver noticias."},
 }
 LX = EXTRA.get(lang, EXTRA["🇬🇧 English"])
 
-# ── CABEÇALHO ─────────────────────────────────────────────────
-show_logo()
-st.title(L["titulo"])
-st.caption(L["subtitulo"])
+SUG_ACOES = ["SPY", "QQQ", "VWCE.DE", "AAPL", "MSFT", "NVDA"]
+SUG_CRIPTO = ["BTC-USD", "ETH-USD", "SOL-USD"]
+MAX_TICKERS = 12
+MAX_FETCH = 20  # vai sempre buscar 20 (em cache) e o slider só corta a lista
 
-# ── FORMULÁRIO ────────────────────────────────────────────────
-st.markdown("#### " + L["tipo_label"])
-col_a, col_c, col_i = st.columns(3)
-inc_acoes  = col_a.checkbox(L["tipo_acoes"],  value=True)
-inc_cripto = col_c.checkbox(L["tipo_cripto"], value=False)
-inc_imob   = col_i.checkbox(L["tipo_imob"],   value=False)
-
-st.markdown("---")
-
-tickers_acoes = tickers_cripto = []
-pais = query = ""
-max_n_acoes = max_n_cripto = max_n_imob = 5
-
-if inc_acoes:
-    st.markdown(f"**{L['tipo_acoes']}**")
-    tickers_acoes = [t.strip().upper() for t in
-        st.text_input(L["tickers_label"], value="",
-            key="tick_acoes", placeholder=f"{LX['ex']} SPY, AAPL, NVDA").split(",") if t.strip()]
-    max_n_acoes = st.slider(L["max_label"], 3, 20, 5, key="max_acoes")
-    st.markdown("")
-
-if inc_cripto:
-    st.markdown(f"**{L['tipo_cripto']}**")
-    tickers_cripto = [t.strip().upper() for t in
-        st.text_input(L["tickers_label"], value="",
-            key="tick_cripto", placeholder=f"{LX['ex']} BTC-USD, ETH-USD, SOL-USD").split(",") if t.strip()]
-    max_n_cripto = st.slider(L["max_label"], 3, 20, 5, key="max_cripto")
-    st.markdown("")
-
-if inc_imob:
-    st.markdown(f"**{L['tipo_imob']}**")
-    paises = L["paises"]
-    # Valor interno = query de pesquisa (independente da língua); o nome do país traduz-se só na apresentação
-    _pais_por_query = {v: k for k, v in paises.items()}
-    query = st.selectbox(L["pais_label"], list(paises.values()),
-                         format_func=lambda q: _pais_por_query.get(q, q), key="pais_sel_query")
-    pais = query
-    max_n_imob = st.slider(L["max_label"], 3, 20, 8, key="max_imob")
-    st.caption(f"💡 {L['imob_reits_hint']}")
-    st.markdown("")
-
-ver = st.button(L["btn_ver"], type="primary", use_container_width=True)
-
-if not ver and "noticias_resultado" not in st.session_state:
-    st.stop()
-
-if ver:
-    if not any([inc_acoes, inc_cripto, inc_imob]):
-        st.warning(LX["min_tipo"])
-        st.stop()
-    st.session_state["noticias_resultado"] = {
-        "inc_acoes": inc_acoes, "inc_cripto": inc_cripto, "inc_imob": inc_imob,
-        "tickers_acoes": tickers_acoes,
-        "tickers_cripto": tickers_cripto,
-        "pais": pais, "query": query,
-        "max_n_acoes": max_n_acoes,
-        "max_n_cripto": max_n_cripto,
-        "max_n_imob": max_n_imob,
-    }
-
-cfg            = st.session_state.get("noticias_resultado", {})
-inc_acoes      = cfg.get("inc_acoes", False)
-inc_cripto     = cfg.get("inc_cripto", False)
-inc_imob       = cfg.get("inc_imob", False)
-tickers_acoes  = cfg.get("tickers_acoes", [])
-tickers_cripto = cfg.get("tickers_cripto", [])
-pais           = cfg.get("pais", "")
-query          = cfg.get("query", "")
-max_n_acoes    = cfg.get("max_n_acoes", 5)
-max_n_cripto   = cfg.get("max_n_cripto", 5)
-max_n_imob     = cfg.get("max_n_imob", 8)
+# ── ESTILO LOCAL (cartões de notícia) ─────────────────────────
+st.markdown("""
+<style>
+.nw-card {
+    background: linear-gradient(160deg, #0E2A3D 0%, #12324A 100%);
+    border: 1px solid #1E4060; border-radius: 14px;
+    padding: 16px 20px; margin: 10px 0 4px 0;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.22);
+}
+.nw-meta { display:flex; align-items:center; flex-wrap:wrap; gap:8px;
+    font-size:0.8rem; color:#9BAEC8; margin-bottom:8px; }
+.nw-badge { display:inline-block; color:#0A1628; border-radius:999px;
+    padding:2px 10px; font-size:0.74rem; font-weight:800; }
+.nw-title { font-size:1.02rem; font-weight:700; color:#FAF8F3; line-height:1.35; margin-bottom:6px; }
+.nw-sum { font-size:0.88rem; color:#C8D3DA; line-height:1.5; margin-bottom:10px; }
+a.nw-btn { display:inline-block; margin-top:6px; padding:5px 16px; border-radius:999px;
+    border:1px solid #C29A4B; color:#E3C27A !important; font-size:0.85rem; font-weight:600;
+    text-decoration:none !important; }
+a.nw-btn:hover { background:#C29A4B; color:#0A1628 !important; }
+</style>
+""", unsafe_allow_html=True)
 
 # ── FUNÇÕES ───────────────────────────────────────────────────
-def card_noticia(badge, fonte, data_str, titulo, resumo, url, badge_cor="#4A9FD4"):
-    resumo_curto = resumo[:280] + "..." if len(resumo) > 280 else resumo
-    st.markdown(f"""
-    <div class='noticia-card'>
-        <div class='noticia-meta'>
-            <span style='display:inline-block;background:{badge_cor};color:#0A1628;
-                border-radius:4px;padding:2px 8px;font-size:0.75rem;
-                font-weight:700;margin-right:6px;'>{badge}</span>
-            {fonte} · {data_str}
-        </div>
-        <div class='noticia-titulo'>{titulo}</div>
-        <div class='noticia-resumo'>{resumo_curto}</div>
-    </div>""", unsafe_allow_html=True)
-    if url and url != "#":
-        st.markdown(f"[{L['ler']}]({url})")
-
-def formatar_data(data_str):
-    if not data_str: return ""
-    try:
-        from dateutil import parser as dp
-        return dp.parse(data_str).strftime("%d/%m/%Y %H:%M")
-    except Exception:
-        return data_str[:10] if len(data_str) >= 10 else data_str
-
-st.markdown("---")
-
 # Parâmetros do Google News por língua (hl, gl, ceid)
 _GN = {
     "🇵🇹 Português": ("pt-PT", "PT", "PT:pt-150"),
@@ -349,109 +289,186 @@ def noticias_ticker(ticker, max_n, lang_key, cripto=False):
     return itens
 
 
-# ── AÇÕES ─────────────────────────────────────────────────────
-if inc_acoes and tickers_acoes:
-    st.subheader(L["tipo_acoes"])
-    todas_acoes = []
-    with st.spinner(L["a_carregar"]):
-        for t in tickers_acoes:
-            noticias = noticias_ticker(t, max_n_acoes, lang)
-            if not noticias:
-                st.warning(f"{L['aviso_ticker']} {t}.")
-            for n in noticias:
-                todas_acoes.append({"ticker": t, **n})
-
-    if todas_acoes:
-        opcoes = [None] + tickers_acoes  # None = "Todos" (valor interno independente da língua)
-        filtro = st.selectbox(L["filtro_label"], opcoes, key="filtro_acoes",
-                              format_func=lambda x: L["todos"] if x is None else x)
-        filtradas = todas_acoes if filtro is None else [n for n in todas_acoes if n["ticker"] == filtro]
-        st.caption(f"{len(filtradas)} {L['encontradas']}")
-        for n in filtradas:
-            card_noticia(n["ticker"], n["fonte"], formatar_data(n["data"]),
-                         n["titulo"], n["resumo"], n["url"], "#4A9FD4")
-
-        # Guarda o estado atual desta página para a página de Exportar reutilizar
-        grouped = {}
-        for n in todas_acoes:
-            grouped.setdefault(n["ticker"], []).append({
-                "titulo": n["titulo"],
-                "resumo": (n["resumo"][:200] if n["resumo"] else ""),
-                "fonte": n["fonte"],
-                "data": (n["data"][:10] if n["data"] else ""),
-            })
-        st.session_state["export_noticias"] = grouped
-    else:
-        st.warning(L["sem_noticias"])
-
-# ── CRIPTO ────────────────────────────────────────────────────
-if inc_cripto and tickers_cripto:
-    st.subheader(L["tipo_cripto"])
-    todas_cripto = []
-    with st.spinner(L["a_carregar"]):
-        for t in tickers_cripto:
-            noticias = noticias_ticker(t, max_n_cripto, lang, True)
-            if not noticias:
-                st.warning(f"{L['aviso_ticker']} {t}.")
-            for n in noticias:
-                todas_cripto.append({"ticker": t, **n})
-
-    if todas_cripto:
-        opcoes = [None] + tickers_cripto  # None = "Todos" (valor interno independente da língua)
-        filtro = st.selectbox(L["filtro_label"], opcoes, key="filtro_cripto",
-                              format_func=lambda x: L["todos"] if x is None else x)
-        filtradas = todas_cripto if filtro is None else [n for n in todas_cripto if n["ticker"] == filtro]
-        st.caption(f"{len(filtradas)} {L['encontradas']}")
-        for n in filtradas:
-            card_noticia(n["ticker"], n["fonte"], formatar_data(n["data"]),
-                         n["titulo"], n["resumo"], n["url"], "#F7931A")
-    else:
-        st.warning(L["sem_noticias"])
-
-# ── IMOBILIÁRIO ───────────────────────────────────────────────
-if inc_imob and query:
-    _pais_nome = {v: k for k, v in L["paises"].items()}.get(query, "")
-    st.subheader(f"{L['tipo_imob']} · {_pais_nome}")
-
-    def google_news_rss(query, max_n=10):
-        import urllib.parse
-        q = urllib.parse.quote(query)
-        url = f"https://news.google.com/rss/search?q={q}&hl=pt&gl=PT&ceid=PT:pt"
-        try:
-            resp = requests.get(url, timeout=10, headers={"User-Agent": "Mozilla/5.0"})
-            if resp.status_code != 200: return []
-            root = ET.fromstring(resp.content)
-            items = root.findall(".//item")
-            noticias = []
-            for item in items[:max_n]:
-                titulo = item.findtext("title", "")
-                link   = item.findtext("link", "#")
-                fonte  = item.findtext("source", "Google News")
-                data   = item.findtext("pubDate", "")
-                if titulo:
-                    noticias.append({"titulo": titulo, "url": link,
-                                     "fonte": fonte, "data": data, "resumo": ""})
-            return noticias
-        except Exception:
+@st.cache_data(ttl=900, show_spinner=False)
+def noticias_imobiliario(query, max_n, lang_key):
+    """Notícias de imobiliário via Google News RSS (na língua escolhida)."""
+    import urllib.parse
+    hl, gl, ceid = _GN.get(lang_key, _GN["🇬🇧 English"])
+    url = (f"https://news.google.com/rss/search?q={urllib.parse.quote(query)}"
+           f"&hl={hl}&gl={gl}&ceid={ceid}")
+    out = []
+    try:
+        resp = requests.get(url, timeout=10, headers={"User-Agent": "Mozilla/5.0"})
+        if resp.status_code != 200:
             return []
+        root = ET.fromstring(resp.content)
+        for item in root.findall(".//item")[:max_n]:
+            titulo = item.findtext("title", "")
+            if titulo:
+                out.append({"titulo": titulo, "url": item.findtext("link", "#"),
+                            "fonte": item.findtext("source", "Google News"),
+                            "data": item.findtext("pubDate", ""), "resumo": ""})
+    except Exception:
+        return []
+    return out
+
+
+def formatar_data(data_str):
+    if not data_str:
+        return ""
+    try:
+        from dateutil import parser as dp
+        return dp.parse(data_str).strftime("%d/%m/%Y %H:%M")
+    except Exception:
+        return data_str[:10] if len(data_str) >= 10 else data_str
+
+
+def _limpa(txt, limite=220):
+    """Remove HTML do resumo, corta e escapa para ser seguro em HTML."""
+    txt = re.sub(r"<[^>]+>", " ", txt or "")
+    txt = re.sub(r"\s+", " ", _html.unescape(txt)).strip()
+    if len(txt) > limite:
+        txt = txt[:limite].rsplit(" ", 1)[0] + "..."
+    return _html.escape(txt)
+
+
+def card_noticia(badge, fonte, data_str, titulo, resumo, url, badge_cor="#C29A4B"):
+    meta = " · ".join(p for p in [_html.escape(fonte or ""), _html.escape(data_str or "")] if p)
+    resumo_html = f"<div class='nw-sum'>{_limpa(resumo)}</div>" if resumo else ""
+    botao = ""
+    if url and str(url).startswith(("http://", "https://")):
+        botao = (f"<a class='nw-btn' href='{_html.escape(url, quote=True)}' target='_blank' "
+                 f"rel='noopener noreferrer'>{LX['ler_curto']}</a>")
+    st.markdown(
+        f"<div class='nw-card'><div class='nw-meta'>"
+        f"<span class='nw-badge' style='background:{badge_cor};'>{_html.escape(badge)}</span>"
+        f"<span>{meta}</span></div>"
+        f"<div class='nw-title'>{_html.escape(titulo)}</div>"
+        f"{resumo_html}{botao}</div>",
+        unsafe_allow_html=True)
+
+
+def _parse_tickers(txt):
+    """Lista de tickers únicos, em maiúsculas, mantendo a ordem."""
+    vistos, out = set(), []
+    for t in re.split(r"[,;\s]+", txt or ""):
+        t = t.strip().upper()
+        if t and t not in vistos:
+            vistos.add(t)
+            out.append(t)
+    return out[:MAX_TICKERS]
+
+
+def _acrescentar(prefix):
+    """Callback das sugestões: acrescenta o ticker clicado ao campo."""
+    pk = f"sug_{prefix}"
+    escolhido = st.session_state.get(pk)
+    if escolhido:
+        atuais = _parse_tickers(st.session_state.get(f"tick_{prefix}", ""))
+        if escolhido not in atuais:
+            atuais.append(escolhido)
+        st.session_state[f"tick_{prefix}"] = ", ".join(atuais[:MAX_TICKERS])
+    st.session_state[pk] = None
+
+
+def render_tickers(prefix, sugestoes, placeholder, cripto, cor):
+    """Separador de tickers: campo + sugestões + slider + notícias automáticas.
+    Devolve {ticker: [noticias]} para a página Exportar."""
+    chave = f"tick_{prefix}"
+    st.text_input(L["tickers_label"], key=chave, placeholder=f"{LX['ex']} {placeholder}")
+    st.caption(LX["sugestoes"])
+    st.pills(LX["sugestoes"], sugestoes, selection_mode="single", default=None,
+             key=f"sug_{prefix}", on_change=_acrescentar, args=(prefix,),
+             label_visibility="collapsed")
+    col_s, _col_v = st.columns([1, 2])
+    with col_s:
+        max_n = st.slider(L["max_label"], 3, MAX_FETCH, 6, key=f"max_{prefix}")
+
+    tickers = _parse_tickers(st.session_state.get(chave, ""))
+    if not tickers:
+        st.info(LX["sem_tickers"])
+        return {}
+
+    todas = []
+    with st.spinner(L["a_carregar"]):
+        for t in tickers:
+            noticias = noticias_ticker(t, MAX_FETCH, lang, cripto)
+            if not noticias:
+                st.warning(f"{L['aviso_ticker']} {t}.")
+            for n in noticias[:max_n]:
+                todas.append({"ticker": t, **n})
+
+    if not todas:
+        st.warning(L["sem_noticias"])
+        return {}
+
+    # Filtro por ticker em pílulas (valor interno independente da língua)
+    TODOS = "__todos__"
+    if len(tickers) > 1:
+        filtro = st.pills(L["filtro_label"], [TODOS] + tickers, selection_mode="single",
+                          default=TODOS, key=f"filtro_{prefix}_{'_'.join(tickers)}",
+                          format_func=lambda x: L["todos"] if x == TODOS else x)
+    else:
+        filtro = TODOS
+    filtradas = todas if filtro in (None, TODOS) else [n for n in todas if n["ticker"] == filtro]
+    st.caption(f"{len(filtradas)} {L['encontradas']}")
+    for n in filtradas:
+        card_noticia(n["ticker"], n["fonte"], formatar_data(n["data"]),
+                     n["titulo"], n["resumo"], n["url"], cor)
+
+    grouped = {}
+    for n in todas:
+        grouped.setdefault(n["ticker"], []).append({
+            "titulo": n["titulo"],
+            "resumo": (n["resumo"][:200] if n["resumo"] else ""),
+            "fonte": n["fonte"],
+            "data": (n["data"][:10] if n["data"] else ""),
+        })
+    return grouped
+
+
+# ── CABEÇALHO ─────────────────────────────────────────────────
+show_logo()
+st.title(L["titulo"])
+st.caption(L["subtitulo"])
+
+tab_a, tab_c, tab_i = st.tabs([L["tipo_acoes"], L["tipo_cripto"], L["tipo_imob"]])
+
+with tab_a:
+    grupo_acoes = render_tickers("acoes", SUG_ACOES, "SPY, AAPL, NVDA", False, "#C29A4B")
+
+with tab_c:
+    grupo_cripto = render_tickers("cripto", SUG_CRIPTO, "BTC-USD, ETH-USD, SOL-USD", True, "#F7931A")
+
+with tab_i:
+    paises = L["paises"]
+    # Valor interno = query de pesquisa (independente da língua); o nome do país traduz-se só na apresentação
+    _pais_por_query = {v: k for k, v in paises.items()}
+    query = st.selectbox(L["pais_label"], list(paises.values()),
+                         format_func=lambda q: _pais_por_query.get(q, q), key="pais_sel_query")
+    col_s, _col_v = st.columns([1, 2])
+    with col_s:
+        max_n_imob = st.slider(L["max_label"], 3, MAX_FETCH, 8, key="max_imob")
+    st.caption(f"💡 {L['imob_reits_hint']}")
 
     with st.spinner(L["a_carregar"]):
-        noticias_imob = google_news_rss(query, max_n_imob)
-
+        noticias_imob = noticias_imobiliario(query, MAX_FETCH, lang)[:max_n_imob]
     if noticias_imob:
         st.caption(f"{len(noticias_imob)} {L['encontradas']}")
         for n in noticias_imob:
-            data_str = ""
-            if n["data"]:
-                try:
-                    from dateutil import parser as dp
-                    data_str = dp.parse(n["data"]).strftime("%d/%m/%Y")
-                except Exception:
-                    pass
-            card_noticia("🏠", n["fonte"], data_str,
+            card_noticia("🏠", n["fonte"], formatar_data(n["data"]),
                          n["titulo"], n["resumo"], n["url"], "#6B8E7F")
     else:
         st.warning(L["sem_noticias"])
+
+# ── Guarda para a página de Exportar (ações e cripto) ─────────
+_export = {}
+_export.update(grupo_acoes or {})
+_export.update(grupo_cripto or {})
+if _export:
+    st.session_state["export_noticias"] = _export
+else:
+    st.session_state.pop("export_noticias", None)
 
 st.markdown("---")
 st.caption(L["aviso"])
