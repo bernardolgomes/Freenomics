@@ -10,7 +10,11 @@ import pandas as pd
 import io
 import sys
 import os
+import math
+import re
 from datetime import datetime
+from openpyxl import load_workbook
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from utils import show_logo
 import auth
@@ -54,6 +58,15 @@ T = {
         "pdf_nome": "relatorio_freenomics.pdf",
         "btn_gerar_excel": "📊 Gerar e descarregar Excel",
         "excel_nome": "relatorio_freenomics.xlsx",
+        "instrucao": "💡 Exporta o relatório Excel todos os meses e guarda o ficheiro. No mês seguinte, carrega-o na secção \"Comparar com um relatório anterior\" para ver a tua evolução.",
+        "comp_titulo": "📈 Comparar com um relatório anterior",
+        "comp_upload": "Carrega um Excel exportado anteriormente (.xlsx)",
+        "comp_invalido": "Não foi possível ler este ficheiro. Carrega um Excel (.xlsx) exportado pelo Freenomics.",
+        "comp_sem_resumo": "Este ficheiro não tem a folha de resumo do Freenomics. Usa um relatório exportado pela versão atual.",
+        "comp_sem_atual": "Ainda não há métricas atuais para comparar. Visita primeiro as outras páginas.",
+        "comp_sem_comum": "Os dois relatórios não têm métricas em comum.",
+        "comp_incluir": "Incluir a comparação como folha no Excel descarregável",
+        "comp_legenda": "Verde: melhorou. Vermelho: piorou. Cinzento: sem juízo de valor.",
         "rodape": "Freenomics · Dados via Yahoo Finance · Não constitui aconselhamento financeiro.",
     },
     "🇬🇧 English": {
@@ -79,6 +92,15 @@ T = {
         "pdf_nome": "freenomics_report.pdf",
         "btn_gerar_excel": "📊 Generate and download Excel",
         "excel_nome": "freenomics_report.xlsx",
+        "instrucao": "💡 Export the Excel report every month and keep the file. Next month, upload it in the \"Compare with a previous report\" section to see your progress.",
+        "comp_titulo": "📈 Compare with a previous report",
+        "comp_upload": "Upload a previously exported Excel file (.xlsx)",
+        "comp_invalido": "This file could not be read. Upload an Excel (.xlsx) exported by Freenomics.",
+        "comp_sem_resumo": "This file has no Freenomics summary sheet. Use a report exported by the current version.",
+        "comp_sem_atual": "There are no current metrics to compare yet. Visit the other pages first.",
+        "comp_sem_comum": "The two reports have no metrics in common.",
+        "comp_incluir": "Include the comparison as a sheet in the downloadable Excel",
+        "comp_legenda": "Green: improved. Red: worsened. Grey: no value judgement.",
         "rodape": "Freenomics · Data via Yahoo Finance · Does not constitute financial advice.",
     },
     "🇫🇷 Français": {
@@ -104,6 +126,15 @@ T = {
         "pdf_nome": "rapport_freenomics.pdf",
         "btn_gerar_excel": "📊 Générer et télécharger Excel",
         "excel_nome": "rapport_freenomics.xlsx",
+        "instrucao": "💡 Exportez le rapport Excel chaque mois et conservez le fichier. Le mois suivant, chargez-le dans la section « Comparer avec un rapport précédent » pour voir votre évolution.",
+        "comp_titulo": "📈 Comparer avec un rapport précédent",
+        "comp_upload": "Chargez un fichier Excel exporté précédemment (.xlsx)",
+        "comp_invalido": "Impossible de lire ce fichier. Chargez un Excel (.xlsx) exporté par Freenomics.",
+        "comp_sem_resumo": "Ce fichier ne contient pas la feuille de résumé de Freenomics. Utilisez un rapport exporté par la version actuelle.",
+        "comp_sem_atual": "Aucun indicateur actuel à comparer pour le moment. Visitez d'abord les autres pages.",
+        "comp_sem_comum": "Les deux rapports n'ont aucun indicateur en commun.",
+        "comp_incluir": "Inclure la comparaison comme feuille dans l'Excel téléchargeable",
+        "comp_legenda": "Vert : amélioré. Rouge : dégradé. Gris : sans jugement de valeur.",
         "rodape": "Freenomics · Données via Yahoo Finance · Ne constitue pas un conseil financier.",
     },
     "🇩🇪 Deutsch": {
@@ -129,6 +160,15 @@ T = {
         "pdf_nome": "freenomics_bericht.pdf",
         "btn_gerar_excel": "📊 Excel erstellen und herunterladen",
         "excel_nome": "freenomics_bericht.xlsx",
+        "instrucao": "💡 Exportieren Sie den Excel-Bericht jeden Monat und speichern Sie die Datei. Laden Sie sie im nächsten Monat im Abschnitt \"Mit einem früheren Bericht vergleichen\" hoch, um Ihre Entwicklung zu sehen.",
+        "comp_titulo": "📈 Mit einem früheren Bericht vergleichen",
+        "comp_upload": "Laden Sie eine zuvor exportierte Excel-Datei hoch (.xlsx)",
+        "comp_invalido": "Diese Datei konnte nicht gelesen werden. Laden Sie eine von Freenomics exportierte Excel-Datei (.xlsx) hoch.",
+        "comp_sem_resumo": "Diese Datei enthält kein Freenomics-Übersichtsblatt. Verwenden Sie einen Bericht der aktuellen Version.",
+        "comp_sem_atual": "Es gibt noch keine aktuellen Kennzahlen zum Vergleichen. Besuchen Sie zuerst die anderen Seiten.",
+        "comp_sem_comum": "Die beiden Berichte haben keine gemeinsamen Kennzahlen.",
+        "comp_incluir": "Vergleich als Blatt in die herunterladbare Excel-Datei aufnehmen",
+        "comp_legenda": "Grün: verbessert. Rot: verschlechtert. Grau: keine Wertung.",
         "rodape": "Freenomics · Daten via Yahoo Finance · Stellt keine Finanzberatung dar.",
     },
     "🇪🇸 Español": {
@@ -154,6 +194,15 @@ T = {
         "pdf_nome": "informe_freenomics.pdf",
         "btn_gerar_excel": "📊 Generar y descargar Excel",
         "excel_nome": "informe_freenomics.xlsx",
+        "instrucao": "💡 Exporta el informe Excel cada mes y guarda el archivo. El mes siguiente, cárgalo en la sección \"Comparar con un informe anterior\" para ver tu evolución.",
+        "comp_titulo": "📈 Comparar con un informe anterior",
+        "comp_upload": "Carga un Excel exportado anteriormente (.xlsx)",
+        "comp_invalido": "No se pudo leer este archivo. Carga un Excel (.xlsx) exportado por Freenomics.",
+        "comp_sem_resumo": "Este archivo no tiene la hoja de resumen de Freenomics. Usa un informe exportado por la versión actual.",
+        "comp_sem_atual": "Todavía no hay métricas actuales para comparar. Visita primero las otras páginas.",
+        "comp_sem_comum": "Los dos informes no tienen métricas en común.",
+        "comp_incluir": "Incluir la comparación como hoja en el Excel descargable",
+        "comp_legenda": "Verde: mejoró. Rojo: empeoró. Gris: sin juicio de valor.",
         "rodape": "Freenomics · Datos via Yahoo Finance · No constituye asesoramiento financiero.",
     },
 }[lang]
@@ -232,6 +281,26 @@ _K = {
     "sh_risco": ("Risco", "Risk", "Risque", "Risiko", "Riesgo"),
     "sh_div": ("Dividendos", "Dividends", "Dividendes", "Dividenden", "Dividendos"),
     "sh_not": ("Notícias", "News", "Actualités", "Nachrichten", "Noticias"),
+    "sh_resumo": ("Resumo", "Summary", "Résumé", "Übersicht", "Resumen"),
+    "sh_comparacao": ("Comparação", "Comparison", "Comparaison", "Zeitvergleich", "Comparación"),
+    "chave": ("Chave", "Key", "Clé", "Schlüssel", "Clave"),
+    "metrica": ("Métrica", "Metric", "Indicateur", "Kennzahl", "Métrica"),
+    "unidade": ("Unidade", "Unit", "Unité", "Einheit", "Unidad"),
+    "gerado_em": ("Gerado em", "Generated on", "Généré le", "Erstellt am", "Generado el"),
+    "lingua": ("Língua", "Language", "Langue", "Sprache", "Idioma"),
+    "anterior": ("Anterior", "Previous", "Précédent", "Vorher", "Anterior"),
+    "atual": ("Atual", "Current", "Actuel", "Aktuell", "Actual"),
+    "variacao": ("Variação", "Change", "Variation", "Veränderung", "Variación"),
+    "variacao_pct": ("Variação %", "Change %", "Variation %", "Veränderung %", "Variación %"),
+    "n_obj": ("Número de objetivos", "Number of goals", "Nombre d'objectifs", "Anzahl der Ziele", "Número de objetivos"),
+    "aloc_total": ("Alocação mensal total", "Total monthly allocation", "Allocation mensuelle totale", "Gesamte monatliche Zuweisung", "Asignación mensual total"),
+    "prog_medio": ("Progresso médio dos objetivos", "Average goal progress", "Progrès moyen des objectifs", "Durchschnittlicher Zielfortschritt", "Progreso medio de los objetivos"),
+    "ret_medio": ("Retorno médio da carteira", "Average portfolio return", "Rendement moyen du portefeuille", "Durchschnittliche Portfoliorendite", "Rentabilidad media de la cartera"),
+    "vol_media": ("Volatilidade média", "Average volatility", "Volatilité moyenne", "Durchschnittliche Volatilität", "Volatilidad media"),
+    "var_media": ("VaR 95%/dia médio", "Average VaR 95%/day", "VaR 95%/jour moyen", "Durchschnittlicher VaR 95%/Tag", "VaR 95%/día medio"),
+    "max_dd_medio": ("Max Drawdown médio", "Average Max Drawdown", "Drawdown max moyen", "Durchschn. Max. Drawdown", "Max Drawdown medio"),
+    "yield_medio": ("Dividend Yield médio", "Average dividend yield", "Dividend Yield moyen", "Durchschn. Dividendenrendite", "Dividend Yield medio"),
+    "pontuacao": ("Pontuação", "Score", "Score", "Punktzahl", "Puntuación"),
 }
 X = {k: v[_IDX] for k, v in _K.items()}
 
@@ -275,6 +344,7 @@ def _nome_cenario_obj(obj_data, chave):
 show_logo()
 st.title(T["titulo"])
 st.caption(T["subtitulo"])
+st.info(T["instrucao"])
 
 # ── SECÇÕES ──────────────────────────────────────────────────
 st.header(T["secoes_titulo"])
@@ -667,8 +737,333 @@ def gerar_pdf_completo(secoes):
     buffer.seek(0)
     return buffer
 
+# ── MÉTRICAS-CHAVE (folha Resumo e comparação mensal) ────────
+# Chaves estáveis e independentes da língua: "secao.metrica".
+# "Quanto menor, melhor" / "quanto maior, melhor"; as restantes são neutras (sem juízo de valor).
+LOWER_BETTER = {
+    "orcamento.despesas_totais", "orcamento.taxa_esforco", "patrimonio.passivos_totais",
+    "dashboard.volatilidade_media", "risco.volatilidade_media",
+}
+HIGHER_BETTER = {
+    "orcamento.rendimento_total", "orcamento.capacidade_mensal", "orcamento.taxa_poupanca",
+    "patrimonio.ativos_totais", "patrimonio.patrimonio_liquido", "objetivos.progresso_medio",
+    "dashboard.retorno_medio", "dashboard.max_drawdown_medio", "simulador.valor_final",
+    "simulador.valor_final_real", "analise_acao.retorno_anual_esperado", "analise_acao.pontuacao",
+    "dividendos.yield_medio",
+}
+_RE_CHAVE = re.compile(r"^[a-z0-9_]+\.[a-z0-9_]+$")
+
+def _num(v):
+    """Converte para float finito, ou None (bool e texto não numérico ficam de fora)."""
+    if isinstance(v, bool):
+        return None
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
+
+def _media(valores):
+    vs = [v for v in (_num(x) for x in valores) if v is not None]
+    return sum(vs) / len(vs) if vs else None
+
+def metricas_resumo(dados):
+    """Lista de (chave, métrica traduzida, valor numérico, unidade) só com o que existe em `dados`
+    (dicts export_* indexados por secção; 'analise_acao' também é aceite)."""
+    out = []
+
+    def add(chave, label, valor, unid):
+        v = _num(valor)
+        if v is not None:
+            out.append((chave, label, round(v, 4), unid))
+
+    def sec(nome, fn):
+        if nome in dados and dados[nome]:
+            try:
+                fn(dados[nome])
+            except (KeyError, TypeError, ValueError, AttributeError, ZeroDivisionError):
+                pass
+
+    def f_orc(o):
+        add("orcamento.rendimento_total", X["rend_total"], o["total_rendimento"], "€")
+        add("orcamento.despesas_totais", X["desp_total"], o["total_despesas"], "€")
+        add("orcamento.capacidade_mensal", X["cap_inv_mes"], o["saldo_mensal"], "€")
+        add("orcamento.taxa_poupanca", X["tx_poup"], o["taxa_poupanca"], "%")
+        add("orcamento.taxa_esforco", X["tx_esforco"], o["taxa_esforco"], "%")
+
+    def f_pat(p):
+        add("patrimonio.ativos_totais", X["tot_ativos"], p["total_ativos"], "€")
+        add("patrimonio.passivos_totais", X["tot_passivos"], p["total_passivos"], "€")
+        add("patrimonio.patrimonio_liquido", X["pat_liq"], p["patrimonio"], "€")
+
+    def f_obj(d):
+        lst = d.get("objetivos") or []
+        if not lst:
+            return
+        add("objetivos.numero", X["n_obj"], len(lst), "#")
+        add("objetivos.alocacao_mensal_total", X["aloc_total"], sum(_num(o["alocacao"]) or 0 for o in lst), "€")
+        progs = [min(o["valor_atual"] / o["valor_objetivo"], 1.0) * 100 for o in lst if o["valor_objetivo"] > 0]
+        add("objetivos.progresso_medio", X["prog_medio"], _media(progs), "%")
+
+    def f_dash(d):
+        ms = list(d["metricas"].values())
+        add("dashboard.retorno_medio", X["ret_medio"], _media(m["retorno_total"] for m in ms), "%")
+        add("dashboard.volatilidade_media", f"{X['vol_media']} ({X['sh_dash']})", _media(m["volatilidade"] for m in ms), "%")
+        add("dashboard.max_drawdown_medio", X["max_dd_medio"], _media(m["max_drawdown"] for m in ms), "%")
+
+    def f_risco(r):
+        ms = list(r["metricas"].values())
+        add("risco.volatilidade_media", f"{X['vol_media']} ({X['sh_risco']})", _media(m["vol"] for m in ms), "%")
+        add("risco.var_medio", X["var_media"], _media(m["var"] for m in ms), "%")
+
+    def f_sim(s):
+        add("simulador.total_investido", X["tot_inv"], s["total_inv"], "€")
+        add("simulador.valor_final", X["vf_nom"], s["valor_final"], "€")
+        add("simulador.valor_final_real", X["vf_real"], s["valor_real"], "€")
+
+    def f_div(d):
+        add("dividendos.yield_medio", X["yield_medio"], _media(m["yield"] for m in d["tickers"].values()), "%")
+
+    def f_aa(a):
+        tk = f" ({a['ticker']})" if a.get("ticker") else ""
+        add("analise_acao.retorno_anual_esperado", f"{X['ret_esp']}{tk}", a["retorno_anual"], "%")
+        add("analise_acao.pontuacao", f"{X['pontuacao']}{tk}", a["pontos"], "pts")
+
+    sec("orcamento", f_orc)
+    sec("patrimonio", f_pat)
+    sec("objetivos", f_obj)
+    sec("dashboard", f_dash)
+    sec("risco", f_risco)
+    sec("simulador", f_sim)
+    sec("dividendos", f_div)
+    sec("analise_acao", f_aa)
+    return out
+
+def ler_resumo_xlsx(ficheiro):
+    """Lê a folha de resumo de um Excel exportado antes. Procura-a pelo conteúdo (linhas com Chave
+    'secao.metrica', valor numérico na 3ª coluna e unidade na 4ª), por isso funciona com o nome
+    da folha em qualquer língua. Devolve {chave: (métrica, valor, unidade)} ou None se não existir.
+    Levanta exceção se o ficheiro não for um .xlsx legível."""
+    wb = load_workbook(io.BytesIO(ficheiro.getvalue()), data_only=True)
+    for ws in wb.worksheets:
+        achados = {}
+        for linha in ws.iter_rows(min_row=1, max_row=300, max_col=4, values_only=True):
+            if len(linha) < 4:
+                continue
+            k, label, val, un = linha[:4]
+            if not (isinstance(k, str) and _RE_CHAVE.match(k.strip())):
+                continue
+            if not (isinstance(un, str) and un.strip()):
+                continue
+            v = _num(val)
+            if v is not None:
+                achados[k.strip()] = (str(label) if label else k.strip(), v, un.strip())
+        if achados:
+            return achados
+    return None
+
+def comparar_metricas(anterior, atual):
+    """Merge pela chave. Devolve lista de dicts com anterior/atual/variação e estado (melhor/pior/neutro)."""
+    chaves = list(atual) + [k for k in anterior if k not in atual]
+    linhas = []
+    for k in chaves:
+        a = anterior.get(k)
+        c = atual.get(k)
+        label = (c or a)[0]
+        unid = (c or a)[2]
+        v_ant = a[1] if a else None
+        v_atu = c[1] if c else None
+        var = pct = None
+        if v_ant is not None and v_atu is not None:
+            var = v_atu - v_ant
+            pct = (var / abs(v_ant) * 100) if v_ant != 0 else None
+        estado = "neutro"
+        if var is not None and abs(var) > 1e-9:
+            if k in LOWER_BETTER:
+                estado = "melhor" if var < 0 else "pior"
+            elif k in HIGHER_BETTER:
+                estado = "melhor" if var > 0 else "pior"
+        linhas.append({"chave": k, "label": label, "unidade": unid, "anterior": v_ant,
+                       "atual": v_atu, "var": var, "pct": pct, "estado": estado})
+    return linhas
+
+def _txt_valor(v, unid, sinal=False):
+    """Texto de um valor para o ecrã (a comparação mostra números reais formatados)."""
+    if v is None:
+        return "-"
+    s = "+" if sinal else ""
+    if unid == "€":
+        return f"{v:{s},.2f} €"
+    if unid == "%":
+        return f"{v:{s}.2f} pp" if sinal else f"{v:.2f}%"
+    if unid in ("pts", "#"):
+        return f"{v:{s}.0f}"
+    return f"{v:{s},.2f}"
+
+def _seta(var):
+    if var is None or abs(var) <= 1e-9:
+        return "="
+    return "▲" if var > 0 else "▼"
+
+# Estilos do Excel
+_AZUL, _OURO, _ZEBRA, _BORDA_COR = "0E2A3D", "C29A4B", "F7F3EA", "E5DFD0"
+_FILL_AZUL = PatternFill("solid", fgColor=_AZUL)
+_FILL_OURO = PatternFill("solid", fgColor=_OURO)
+_FILL_ZEBRA = PatternFill("solid", fgColor=_ZEBRA)
+_BORDA = Border(bottom=Side(style="thin", color=_BORDA_COR))
+_FMT_VAL = {"€": '#,##0.00 "€"', "%": '0.00"%"', "pts": "0", "#": "0"}
+_FMT_VAR = {"€": '+#,##0.00 "€";-#,##0.00 "€";0.00 "€"', "%": '+0.00" pp";-0.00" pp";0.00" pp"',
+            "pts": "+0;-0;0", "#": "+0;-0;0"}
+_FMT_PCT_VAR = '+0.00"%";-0.00"%";0.00"%"'
+_COR_ESTADO = {"melhor": "2E7D32", "pior": "C62828", "neutro": "6B7280"}
+
+def _titulo_folha(ws, texto, ncols):
+    for c in range(1, ncols + 1):
+        ws.cell(1, c).fill = _FILL_OURO
+    t = ws.cell(1, 1)
+    t.value = texto
+    t.font = Font(bold=True, size=14, color=_AZUL)
+    t.alignment = Alignment(vertical="center")
+    ws.row_dimensions[1].height = 28
+    ws.row_dimensions[2].height = 6
+    ws.sheet_view.showGridLines = False
+
+def _cabecalho_folha(ws, linha, ncols):
+    for c in range(1, ncols + 1):
+        cel = ws.cell(linha, c)
+        cel.fill = _FILL_AZUL
+        cel.font = Font(bold=True, color="FFFFFF")
+        cel.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    ws.row_dimensions[linha].height = 22
+
+def _ajustar_larguras(ws, minimo=10, maximo=60):
+    larg = {}
+    for row in ws.iter_rows(min_row=2):
+        for c in row:
+            v = c.value
+            if v is None:
+                continue
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                n = len(f"{v:,.2f}") + 4
+            else:
+                n = max(len(parte) for parte in str(v).split("\n"))
+            larg[c.column_letter] = max(larg.get(c.column_letter, 0), n)
+    for col, n in larg.items():
+        ws.column_dimensions[col].width = min(max(n + 3, minimo), maximo)
+
+def _fmt_por_rotulo(rotulo, padrao):
+    if "(€)" in rotulo:
+        return _FMT_VAL["€"]
+    if "(%)" in rotulo:
+        return _FMT_VAL["%"]
+    if "($)" in rotulo:
+        return '#,##0.00 "$"'
+    if rotulo == X["mult"]:
+        return '0.00"x"'
+    if rotulo.endswith(f"({X['anos_u']})"):
+        return "0"
+    return padrao
+
+def _formatar_folha_pandas(ws, titulo):
+    """Formata uma folha escrita pelo pandas (cabeçalho na linha 3, dados a partir da linha 4)."""
+    ncols, nlinhas = ws.max_column, ws.max_row
+    _titulo_folha(ws, f"Freenomics · {titulo}", ncols)
+    _cabecalho_folha(ws, 3, ncols)
+    par_item_valor = (ws.cell(3, 1).value == X["item"] and ws.cell(3, 2).value == X["valor"])
+    for r in range(4, nlinhas + 1):
+        for c in range(1, ncols + 1):
+            cel = ws.cell(r, c)
+            cel.border = _BORDA
+            if (r - 4) % 2 == 1:
+                cel.fill = _FILL_ZEBRA
+            v = cel.value
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                if par_item_valor:
+                    fmt = _fmt_por_rotulo(str(ws.cell(r, 1).value or ""), _FMT_VAL["€"])
+                else:
+                    fmt = _fmt_por_rotulo(str(ws.cell(3, c).value or ""), "#,##0.00")
+                cel.number_format = fmt
+                cel.alignment = Alignment(horizontal="right", vertical="center")
+            else:
+                cel.alignment = Alignment(vertical="center", wrap_text=isinstance(v, str) and len(v) > 60)
+    ws.freeze_panes = "B4" if ncols >= 4 else "A4"
+    _ajustar_larguras(ws)
+
+def _escrever_tabela(ws, linha_cab, cab, linhas, fmt=None, fonte=None):
+    """Tabela manual (Resumo e Comparação). fmt(i, j) e fonte(i, j) devolvem formato/fonte da célula (1-based em j)."""
+    for j, t in enumerate(cab, 1):
+        ws.cell(linha_cab, j, t)
+    _cabecalho_folha(ws, linha_cab, len(cab))
+    for i, linha in enumerate(linhas):
+        r = linha_cab + 1 + i
+        for j, v in enumerate(linha, 1):
+            cel = ws.cell(r, j, v)
+            cel.border = _BORDA
+            if i % 2 == 1:
+                cel.fill = _FILL_ZEBRA
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                cel.alignment = Alignment(horizontal="right", vertical="center")
+                f = fmt(i, j) if fmt else None
+                if f:
+                    cel.number_format = f
+            else:
+                cel.alignment = Alignment(vertical="center", wrap_text=isinstance(v, str) and len(v) > 60)
+            ft = fonte(i, j) if fonte else None
+            if ft:
+                cel.font = ft
+
+def _escrever_resumo(ws, metricas):
+    ncols = 4
+    _titulo_folha(ws, f"Freenomics · {X['sh_resumo']}", ncols)
+    ws.cell(3, 2, X["gerado_em"]).font = Font(bold=True, color=_AZUL)
+    ws.cell(3, 3, datetime.now().strftime("%Y-%m-%d %H:%M")).alignment = Alignment(horizontal="left")
+    ws.cell(4, 2, X["lingua"]).font = Font(bold=True, color=_AZUL)
+    ws.cell(4, 3, lang).alignment = Alignment(horizontal="left")
+    linhas = [[k, label, v, u] for k, label, v, u in metricas]
+    _escrever_tabela(
+        ws, 6, [X["chave"], X["metrica"], X["valor"], X["unidade"]], linhas,
+        fmt=lambda i, j: _FMT_VAL.get(linhas[i][3], "#,##0.00") if j == 3 else None,
+        fonte=lambda i, j: Font(color="9CA3AF", size=9) if j == 1 else None,
+    )
+    for i in range(len(linhas)):
+        ws.cell(7 + i, 4).alignment = Alignment(horizontal="center", vertical="center")
+    ws.freeze_panes = "A7"
+    _ajustar_larguras(ws)
+
+def _escrever_comparacao(ws, linhas_cmp):
+    # A coluna D (Atual) é numérica ou vazia e a unidade fica na última coluna, para que esta folha
+    # nunca seja confundida com a folha Resumo ao ler um relatório mais tarde.
+    cab = [X["chave"], X["metrica"], X["anterior"], X["atual"], X["variacao"], X["variacao_pct"], X["unidade"]]
+    _titulo_folha(ws, f"Freenomics · {X['sh_comparacao']}", len(cab))
+    linhas = [[l["chave"], l["label"], l["anterior"], l["atual"], l["var"], l["pct"], l["unidade"]] for l in linhas_cmp]
+
+    def fmt(i, j):
+        u = linhas_cmp[i]["unidade"]
+        if j in (3, 4):
+            return _FMT_VAL.get(u, "#,##0.00")
+        if j == 5:
+            return _FMT_VAR.get(u, '+#,##0.00;-#,##0.00;0.00')
+        if j == 6:
+            return _FMT_PCT_VAR
+        return None
+
+    def fonte(i, j):
+        if j == 1:
+            return Font(color="9CA3AF", size=9)
+        if j in (5, 6):
+            return Font(bold=True, color=_COR_ESTADO[linhas_cmp[i]["estado"]])
+        return None
+
+    _escrever_tabela(ws, 3, cab, linhas, fmt=fmt, fonte=fonte)
+    for i in range(len(linhas)):
+        ws.cell(4 + i, 7).alignment = Alignment(horizontal="center", vertical="center")
+    ws.freeze_panes = "C4"
+    _ajustar_larguras(ws)
+
 # ── GERADOR DE EXCEL ─────────────────────────────────────────
-def gerar_excel_completo(secoes):
+def gerar_excel_completo(secoes, comparacao=None):
+    """Excel organizado: folha Resumo (métricas-chave com chave estável) + uma folha por secção
+    + (opcional) folha Comparação. `secoes` pode incluir 'analise_acao' (só entra no Resumo)."""
     buffer = io.BytesIO()
 
     def df_from_pairs(pares):
@@ -786,13 +1181,85 @@ def gerar_excel_completo(secoes):
             for nome_folha, df in SHEET_BUILDERS[chave]().items():
                 if df.empty:
                     continue
-                df.to_excel(writer, sheet_name=nome_folha[:31], index=False)
+                # cabeçalho na linha 3: as linhas 1-2 ficam para o título dourado
+                df.to_excel(writer, sheet_name=nome_folha[:31], index=False, startrow=2)
                 algum_dado = True
         if not algum_dado:
-            pd.DataFrame({X["aviso_col"]: [X["sem_export"]]}).to_excel(writer, sheet_name="Freenomics", index=False)
+            pd.DataFrame({X["aviso_col"]: [X["sem_export"]]}).to_excel(
+                writer, sheet_name="Freenomics", index=False, startrow=2)
 
+    # Segunda passagem com openpyxl: formatação, folha Resumo (1ª) e folha Comparação (opcional)
     buffer.seek(0)
-    return buffer
+    wb = load_workbook(buffer)
+    for ws in wb.worksheets:
+        _formatar_folha_pandas(ws, ws.title)
+    _escrever_resumo(wb.create_sheet(X["sh_resumo"][:31], 0), metricas_resumo(secoes))
+    if comparacao:
+        _escrever_comparacao(wb.create_sheet(X["sh_comparacao"][:31]), comparacao)
+    # só a primeira folha selecionada/ativa (senão o Excel abre em modo de grupo)
+    wb.active = 0
+    for i, ws in enumerate(wb.worksheets):
+        ws.sheet_view.tabSelected = (i == 0)
+    wb.properties.title = "Freenomics"
+    saida = io.BytesIO()
+    wb.save(saida)
+    saida.seek(0)
+    return saida
+
+# Dados usados no Resumo do Excel: secções selecionadas + Análise de Ação (se existir nesta sessão)
+dados_excel = dict(selecionadas)
+if st.session_state.get("export_analise_acao"):
+    dados_excel["analise_acao"] = st.session_state["export_analise_acao"]
+
+# ── COMPARAR COM UM RELATÓRIO ANTERIOR ───────────────────────
+st.header(T["comp_titulo"])
+comparacao = None
+if not auth.has_full_access():
+    auth.render_locked_section()
+else:
+    ficheiro_ant = st.file_uploader(T["comp_upload"], type=["xlsx"], key="exp_comp_upload")
+    if ficheiro_ant is not None:
+        anterior, leitura_ok = None, True
+        try:
+            anterior = ler_resumo_xlsx(ficheiro_ant)
+        except Exception:
+            leitura_ok = False
+            st.error(T["comp_invalido"])
+        if leitura_ok and anterior is None:
+            st.error(T["comp_sem_resumo"])
+        elif leitura_ok:
+            atual = {c: (l, v, u) for c, l, v, u in metricas_resumo(dados_excel)}
+            if not atual:
+                st.warning(T["comp_sem_atual"])
+            else:
+                linhas_cmp = comparar_metricas(anterior, atual)
+                if not any(l["anterior"] is not None and l["atual"] is not None for l in linhas_cmp):
+                    st.warning(T["comp_sem_comum"])
+                else:
+                    df_cmp = pd.DataFrame([{
+                        X["metrica"]: l["label"],
+                        X["anterior"]: _txt_valor(l["anterior"], l["unidade"]),
+                        X["atual"]: _txt_valor(l["atual"], l["unidade"]),
+                        X["variacao"]: ("-" if l["var"] is None else f"{_seta(l['var'])} {_txt_valor(l['var'], l['unidade'], sinal=True)}"),
+                        X["variacao_pct"]: ("-" if l["pct"] is None else f"{l['pct']:+.1f}%"),
+                    } for l in linhas_cmp])
+                    cores_ecra = {"melhor": "color:#4CAF50;font-weight:600", "pior": "color:#F44336;font-weight:600",
+                                  "neutro": "color:#9CA3AF"}
+
+                    def _estilo_cmp(df):
+                        css = pd.DataFrame("", index=df.index, columns=df.columns)
+                        for i, l in enumerate(linhas_cmp):
+                            css.iloc[i, -2:] = cores_ecra[l["estado"]]
+                        return css
+
+                    try:
+                        st.dataframe(df_cmp.style.apply(_estilo_cmp, axis=None),
+                                     use_container_width=True, hide_index=True)
+                    except Exception:
+                        st.dataframe(df_cmp, use_container_width=True, hide_index=True)
+                    st.caption(T["comp_legenda"])
+                    if st.checkbox(T["comp_incluir"], key="exp_comp_incluir"):
+                        comparacao = linhas_cmp
 
 # ── BOTÃO GERAR ──────────────────────────────────────────────
 if not auth.has_full_access():
@@ -805,7 +1272,7 @@ elif st.button(T["btn_gerar"], use_container_width=True, type="primary"):
 
     with st.status(T["a_gerar"], expanded=False) as status:
         pdf = gerar_pdf_completo(selecionadas)
-        excel = gerar_excel_completo(selecionadas)
+        excel = gerar_excel_completo(dados_excel, comparacao)
         status.update(label=T["sucesso"], state="complete")
 
     col_pdf, col_excel = st.columns(2)
@@ -821,7 +1288,7 @@ elif st.button(T["btn_gerar"], use_container_width=True, type="primary"):
         st.download_button(
             label=T["btn_gerar_excel"],
             data=excel,
-            file_name=T["excel_nome"],
+            file_name=f"Freenomics_Relatorio_{datetime.today().strftime('%Y-%m-%d')}.xlsx",
             mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             use_container_width=True,
         )

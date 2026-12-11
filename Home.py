@@ -2,7 +2,8 @@ import streamlit as st
 from translations import LINGUAS, NOMES_PAGINAS
 import auth
 
-st.set_page_config(page_title="Freenomics", layout="wide", page_icon="📊")
+st.set_page_config(page_title="Freenomics", layout="wide", page_icon="📊",
+                   initial_sidebar_state="expanded")
 
 # O modo demonstração pré-preenche widgets via session_state: evita o aviso amarelo de "valor duplicado"
 # (também definido em .streamlit/config.toml; isto cobre execuções sem esse ficheiro).
@@ -107,10 +108,71 @@ div[data-testid="stExpander"] {
     box-shadow: 0 6px 20px rgba(0,0,0,0.22);
 }
 button[kind="primary"] { border-radius: 12px !important; font-weight: 700 !important; }
-/* Esconde Fork/GitHub/Deploy no topo (aspeto de produto próprio) */
-[data-testid="stToolbar"],
+/* Esconde Fork/GitHub/Deploy no topo (aspeto de produto próprio).
+   NÃO esconder o stToolbar inteiro: é lá que vive o botão de abrir a barra lateral. */
+[data-testid="stToolbarActions"],
 [data-testid="stAppDeployButton"],
-[data-testid="stMainMenu"] { display: none !important; }
+[data-testid="stMainMenu"],
+[data-testid="stStatusWidget"] { display: none !important; }
+header[data-testid="stHeader"] { background: transparent !important; }
+/* Garantir que o botão de abrir/fechar a barra lateral fica sempre visível */
+[data-testid="stExpandSidebarButton"],
+[data-testid="stSidebarCollapsedControl"],
+[data-testid="stSidebarCollapseButton"] {
+    display: flex !important; visibility: visible !important; opacity: 1 !important;
+    color: #C29A4B !important;
+}
+/* Tenta esconder o selo/avatar da Streamlit Cloud (só visível para o dono) */
+[class*="viewerBadge"], [class*="_profileContainer"], [class*="profilePreview"],
+[data-testid="appCreatorAvatar"] { display: none !important; }
+
+/* ── Separadores (tabs) em formato "pílula" premium ── */
+div[data-baseweb="tab-list"] {
+    gap: 6px; padding: 5px; border-radius: 14px;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(194,154,75,0.22);
+}
+button[data-baseweb="tab"] {
+    border-radius: 10px !important; padding: 8px 18px !important; height: auto !important;
+    background: transparent !important; color: #C8D3DA !important;
+    font-weight: 600 !important; transition: background 0.15s ease;
+}
+button[data-baseweb="tab"]:hover { background: rgba(194,154,75,0.14) !important; }
+button[data-baseweb="tab"][aria-selected="true"] {
+    background: linear-gradient(135deg, #D8B25F, #C29A4B) !important;
+    color: #0E2A3D !important; font-weight: 800 !important;
+    box-shadow: 0 4px 14px rgba(194,154,75,0.30);
+}
+div[data-baseweb="tab-highlight"], div[data-baseweb="tab-border"] { display: none !important; }
+
+/* ── Expanders como cartões ── */
+div[data-testid="stExpander"] details {
+    background: rgba(255,255,255,0.035); border: 1px solid rgba(194,154,75,0.22) !important;
+    border-radius: 14px !important;
+}
+div[data-testid="stExpander"] summary { padding: 12px 16px !important; font-weight: 600; }
+div[data-testid="stExpander"] summary:hover { color: #C29A4B; }
+
+/* ── Radios e seletores como botões em pílula ── */
+div[role="radiogroup"] { gap: 8px !important; flex-wrap: wrap; }
+div[role="radiogroup"] > label {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(194,154,75,0.25);
+    border-radius: 999px; padding: 6px 16px !important; cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+div[role="radiogroup"] > label:hover { border-color: #C29A4B; }
+div[role="radiogroup"] > label > div:first-child { display: none; }  /* esconde a bolinha */
+div[role="radiogroup"] > label:has(input:checked) {
+    background: linear-gradient(135deg, #D8B25F, #C29A4B); border-color: #C29A4B;
+}
+div[role="radiogroup"] > label:has(input:checked) p { color: #0E2A3D !important; font-weight: 800 !important; }
+
+/* Campos arredondados e foco dourado */
+div[data-baseweb="input"], div[data-baseweb="select"] > div, div[data-baseweb="textarea"] {
+    border-radius: 12px !important;
+}
+div[data-baseweb="input"]:focus-within, div[data-baseweb="select"]:focus-within > div {
+    border-color: #C29A4B !important; box-shadow: 0 0 0 1px #C29A4B !important;
+}
 /* Barra superior (idioma + conta) mais discreta */
 .stMainBlockContainer { padding-top: 2.2rem !important; }
 
@@ -134,7 +196,7 @@ auth.sync_google_login()
 auth.refresh_plan()
 
 # Barra superior: idioma + conta, sempre visíveis no canto superior direito
-_, _c_lang, _c_login = st.columns([5, 1.6, 1.4])
+_, _c_lang, _c_login = st.columns([5, 1.6, 1.4], vertical_alignment="center")
 with _c_lang:
     lang = st.selectbox(
         "Language", LINGUAS,

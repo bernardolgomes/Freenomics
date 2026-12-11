@@ -17,7 +17,7 @@ lang = st.session_state.get("lang", "🇵🇹 Português")
 
 # Preenche com os teus dados antes de lançar
 RESPONSAVEL = "Freenomics"
-CONTACTO = "berrygoody91@gmail.com"
+CONTACTO = "freenomics2025@gmail.com"
 
 L = {
     "🇵🇹 Português": {
