@@ -461,7 +461,7 @@ if _full:
     st.caption(L["caption_base100"])
     st.caption(L["caption_benchmark"])
 else:
-    auth.render_locked_section()
+    auth.render_locked_section("carteira")
 
 # ── INSIGHTS ──────────────────────────────────────────────────
 if _full:

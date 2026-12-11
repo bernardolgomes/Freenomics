@@ -430,12 +430,104 @@ def render_login_widget_top_right(in_container=False):
             _corpo()
 
 
-def render_locked_section(mensagem_extra=""):
-    """Mostra um cartão de 'conteúdo bloqueado', usar quando has_full_access() é False."""
-    extra = (" " + mensagem_extra) if mensagem_extra else ""
+# O que o Premium desbloqueia, por contexto (3 pontos por língua)
+_BENEFICIOS = {
+    "generico": {
+        _PT: ["Resultados completos e gráficos em todas as páginas", "Exportação de relatórios em PDF e Excel", "Comparação mês a mês da tua evolução"],
+        _EN: ["Full results and charts on every page", "PDF and Excel report exports", "Month-to-month comparison of your progress"],
+        _FR: ["Résultats et graphiques complets sur toutes les pages", "Export de rapports en PDF et Excel", "Comparaison mois par mois de ton évolution"],
+        _DE: ["Vollständige Ergebnisse und Diagramme auf allen Seiten", "PDF- und Excel-Berichtsexport", "Monatsvergleich deiner Entwicklung"],
+        _ES: ["Resultados y gráficos completos en todas las páginas", "Exportación de informes en PDF y Excel", "Comparación mes a mes de tu evolución"],
+    },
+    "orcamento": {
+        _PT: ["Distribuição das despesas em gráfico", "Análise automática da tua taxa de poupança e de esforço", "Capacidade de investir pronta a usar nos Objetivos e no Simulador"],
+        _EN: ["Expense breakdown chart", "Automatic analysis of your savings and effort rates", "Investing capacity ready to use in Goals and the Simulator"],
+        _FR: ["Graphique de la répartition des dépenses", "Analyse automatique de ton taux d'épargne et d'effort", "Capacité d'investir prête pour les Objectifs et le Simulateur"],
+        _DE: ["Diagramm der Ausgabenverteilung", "Automatische Analyse deiner Sparquote und Belastungsquote", "Investitionsfähigkeit direkt für Ziele und Simulator nutzbar"],
+        _ES: ["Gráfico de la distribución de gastos", "Análisis automático de tu tasa de ahorro y de esfuerzo", "Capacidad de invertir lista para Objetivos y el Simulador"],
+    },
+    "objetivos": {
+        _PT: ["Os 4 cenários de retorno comparados lado a lado", "Tempo estimado para cada objetivo e gráfico comparativo", "Insight automático sobre o melhor caminho"],
+        _EN: ["All 4 return scenarios compared side by side", "Estimated time for each goal plus a comparison chart", "Automatic insight on the best path"],
+        _FR: ["Les 4 scénarios de rendement comparés côte à côte", "Temps estimé pour chaque objectif et graphique comparatif", "Analyse automatique du meilleur chemin"],
+        _DE: ["Alle 4 Renditeszenarien im direkten Vergleich", "Geschätzte Dauer je Ziel mit Vergleichsdiagramm", "Automatische Einschätzung des besten Wegs"],
+        _ES: ["Los 4 escenarios de rentabilidad comparados", "Tiempo estimado por objetivo y gráfico comparativo", "Análisis automático del mejor camino"],
+    },
+    "patrimonio": {
+        _PT: ["Gráficos da composição do teu património", "Comparação com fotografias anteriores (snapshots)", "Download da tua posição para acompanhar a evolução"],
+        _EN: ["Charts of your net worth composition", "Comparison with previous snapshots", "Download your position to track progress"],
+        _FR: ["Graphiques de la composition de ton patrimoine", "Comparaison avec des instantanés précédents", "Téléchargement de ta situation pour suivre l'évolution"],
+        _DE: ["Diagramme zur Zusammensetzung deines Vermögens", "Vergleich mit früheren Momentaufnahmen", "Download deiner Position zur Verlaufskontrolle"],
+        _ES: ["Gráficos de la composición de tu patrimonio", "Comparación con instantáneas anteriores", "Descarga tu posición para seguir la evolución"],
+    },
+    "analise": {
+        _PT: ["Tabela de projeções e preço estimado por ano", "Preço-alvo com margem de segurança e gráfico", "Veredicto com checklist de 7 critérios"],
+        _EN: ["Projection table and estimated price per year", "Target price with margin of safety and chart", "Verdict with a 7-criteria checklist"],
+        _FR: ["Tableau de projections et prix estimé par an", "Prix cible avec marge de sécurité et graphique", "Verdict avec checklist de 7 critères"],
+        _DE: ["Projektionstabelle und geschätzter Kurs je Jahr", "Zielkurs mit Sicherheitsmarge und Diagramm", "Fazit mit Checkliste aus 7 Kriterien"],
+        _ES: ["Tabla de proyecciones y precio estimado por año", "Precio objetivo con margen de seguridad y gráfico", "Veredicto con checklist de 7 criterios"],
+    },
+    "carteira": {
+        _PT: ["Gráficos de desempenho, correlação e drawdown", "Teste de stress, VaR e análise de risco completa", "Calendário e tabelas de dividendos"],
+        _EN: ["Performance, correlation and drawdown charts", "Stress tests, VaR and full risk analysis", "Dividend calendar and tables"],
+        _FR: ["Graphiques de performance, corrélation et drawdown", "Tests de stress, VaR et analyse de risque complète", "Calendrier et tableaux de dividendes"],
+        _DE: ["Diagramme zu Performance, Korrelation und Drawdown", "Stresstests, VaR und vollständige Risikoanalyse", "Dividendenkalender und Tabellen"],
+        _ES: ["Gráficos de rendimiento, correlación y drawdown", "Pruebas de estrés, VaR y análisis de riesgo completo", "Calendario y tablas de dividendos"],
+    },
+    "simular": {
+        _PT: ["Gráfico de crescimento com marcos ao longo dos anos", "Valor final nominal e real (ajustado à inflação)", "Comparação de carteiras com métricas e análise automática"],
+        _EN: ["Growth chart with milestones over the years", "Nominal and real final value (inflation-adjusted)", "Portfolio comparison with metrics and automatic analysis"],
+        _FR: ["Graphique de croissance avec jalons au fil des ans", "Valeur finale nominale et réelle (ajustée à l'inflation)", "Comparaison de portefeuilles avec métriques et analyse automatique"],
+        _DE: ["Wachstumsdiagramm mit Meilensteinen über die Jahre", "Nominaler und realer Endwert (inflationsbereinigt)", "Portfolio-Vergleich mit Kennzahlen und automatischer Analyse"],
+        _ES: ["Gráfico de crecimiento con hitos a lo largo de los años", "Valor final nominal y real (ajustado a la inflación)", "Comparación de carteras con métricas y análisis automático"],
+    },
+    "exportar": {
+        _PT: ["Relatório em PDF com tudo organizado, pronto a guardar", "Excel com folha Resumo e uma folha por secção", "Ficheiro com a data para comparares no mês seguinte"],
+        _EN: ["Organized PDF report, ready to save", "Excel with a Summary sheet and one sheet per section", "Dated file so you can compare next month"],
+        _FR: ["Rapport PDF organisé, prêt à conserver", "Excel avec une feuille Résumé et une feuille par section", "Fichier daté pour comparer le mois suivant"],
+        _DE: ["Übersichtlicher PDF-Bericht zum Speichern", "Excel mit Zusammenfassung und einem Blatt je Abschnitt", "Datierte Datei für den Vergleich im nächsten Monat"],
+        _ES: ["Informe en PDF organizado, listo para guardar", "Excel con hoja Resumen y una hoja por sección", "Archivo con fecha para comparar el mes siguiente"],
+    },
+    "comparar": {
+        _PT: ["Carrega o Excel do mês passado e vê a evolução de cada métrica", "Variação em valor e em %, com cores (melhorou ou piorou)", "Inclui a comparação no teu novo relatório"],
+        _EN: ["Upload last month's Excel and see how each metric changed", "Change in value and %, color-coded (improved or worsened)", "Include the comparison in your new report"],
+        _FR: ["Charge l'Excel du mois dernier et vois l'évolution de chaque métrique", "Variation en valeur et en %, avec couleurs (amélioré ou dégradé)", "Inclus la comparaison dans ton nouveau rapport"],
+        _DE: ["Lade das Excel vom Vormonat hoch und sieh die Entwicklung jeder Kennzahl", "Änderung in Wert und %, farblich (besser oder schlechter)", "Vergleich in den neuen Bericht aufnehmen"],
+        _ES: ["Sube el Excel del mes pasado y mira la evolución de cada métrica", "Variación en valor y %, con colores (mejoró o empeoró)", "Incluye la comparación en tu nuevo informe"],
+    },
+}
+
+_LOCK_UI = {
+    "titulo": {_PT: "🔒 Desbloqueia com o Premium", _EN: "🔒 Unlock with Premium", _FR: "🔒 Débloque avec Premium",
+               _DE: "🔒 Mit Premium freischalten", _ES: "🔒 Desbloquea con Premium"},
+    "preco": {_PT: "Desde 4,99 €/mês, cancela quando quiseres", _EN: "From 4.99 €/month, cancel anytime",
+              _FR: "Dès 4,99 €/mois, résiliable à tout moment", _DE: "Ab 4,99 €/Monat, jederzeit kündbar",
+              _ES: "Desde 4,99 €/mes, cancela cuando quieras"},
+    "cta": {_PT: "Ver planos", _EN: "See plans", _FR: "Voir les offres", _DE: "Pläne ansehen", _ES: "Ver planes"},
+}
+
+
+def render_locked_section(chave="generico", mensagem_extra=""):
+    """Cartão de 'conteúdo bloqueado' com o que o Premium desbloqueia nesse contexto.
+    chave: generico, orcamento, objetivos, patrimonio, analise, carteira, simular, exportar, comparar."""
+    lang = st.session_state.get("lang", _PT)
+    itens = _BENEFICIOS.get(chave, _BENEFICIOS["generico"]).get(lang) or _BENEFICIOS["generico"][_EN]
+    lis = "".join(
+        f'<li style="margin:4px 0;"><span style="color:#C29A4B;font-weight:800;">&#10003;</span> {i}</li>'
+        for i in itens)
+    extra = f'<p style="color:#C8D3DA;font-size:0.85rem;margin:8px 0 0 0;">{mensagem_extra}</p>' if mensagem_extra else ""
     st.markdown(f"""
-    <div style="background:#0E2A3D;border-radius:10px;padding:24px;border:2px dashed #C29A4B;text-align:center;margin:16px 0;">
-        <p style="color:#FAF8F3;font-size:1.1rem;font-weight:700;margin:0 0 8px 0;">{_t("locked_title")}</p>
-        <p style="color:#C8D3DA;font-size:0.9rem;margin:0;">{_t("locked_body")}{extra}</p>
+    <div style="background:linear-gradient(135deg,#0E2A3D,#14355A);border-radius:14px;padding:22px 26px;border:1.5px dashed #C29A4B;margin:16px 0 8px 0;">
+        <p style="color:#FAF8F3;font-size:1.15rem;font-weight:800;margin:0 0 10px 0;">{_LOCK_UI["titulo"].get(lang, _LOCK_UI["titulo"][_EN])}</p>
+        <ul style="list-style:none;padding:0;margin:0;color:#E8EEF2;font-size:0.95rem;line-height:1.5;">{lis}</ul>
+        <p style="color:#C29A4B;font-size:0.85rem;font-weight:700;margin:12px 0 0 0;">{_LOCK_UI["preco"].get(lang, _LOCK_UI["preco"][_EN])}</p>
+        {extra}
     </div>
     """, unsafe_allow_html=True)
+    paginas = st.session_state.get("_paginas") or {}
+    if "precos" in paginas:
+        try:
+            st.page_link(paginas["precos"], label=_LOCK_UI["cta"].get(lang, _LOCK_UI["cta"][_EN]),
+                         icon=":material/workspace_premium:", use_container_width=True)
+        except Exception:
+            pass

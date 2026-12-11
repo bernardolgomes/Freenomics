@@ -226,7 +226,7 @@ if auth.has_full_access():
     else:
         st.markdown(f"<div class='insight-box'>{L['insight_baixa'](taxa_poupanca).replace('**','')}</div>", unsafe_allow_html=True)
 else:
-    auth.render_locked_section()
+    auth.render_locked_section("orcamento")
 
 # Guarda a capacidade de investir e o estado desta página para outras páginas reutilizarem
 st.session_state["capacidade_mensal"] = max(saldo, 0)

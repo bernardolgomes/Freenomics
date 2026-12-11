@@ -284,7 +284,7 @@ if auth.has_full_access():
         perda = capital * pct
         col.metric(nome, f"€{capital+perda:,.0f}", f"€{perda:,.0f}", delta_color="inverse")
 else:
-    auth.render_locked_section()
+    auth.render_locked_section("carteira")
 
 if metricas_r:
     mais_vol = max(metricas_r.items(), key=lambda x: x[1]["vol"])

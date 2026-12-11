@@ -1215,7 +1215,7 @@ if st.session_state.get("export_analise_acao"):
 st.header(T["comp_titulo"])
 comparacao = None
 if not auth.has_full_access():
-    auth.render_locked_section()
+    auth.render_locked_section("comparar")
 else:
     ficheiro_ant = st.file_uploader(T["comp_upload"], type=["xlsx"], key="exp_comp_upload")
     if ficheiro_ant is not None:
@@ -1264,7 +1264,7 @@ else:
 # ── BOTÃO GERAR ──────────────────────────────────────────────
 if not auth.has_full_access():
     # Utilizador gratuito: pode escolher as secções, mas gerar/descarregar fica bloqueado
-    auth.render_locked_section()
+    auth.render_locked_section("exportar")
 elif st.button(T["btn_gerar"], use_container_width=True, type="primary"):
     if not selecionadas:
         st.error(T["seleciona_uma"])

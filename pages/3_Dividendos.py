@@ -248,7 +248,7 @@ if auth.has_full_access():
     st.markdown(f"<div class='info-box'>💡 <strong>{L['nota_titulo']}</strong><br>{L['nota']}</div>",
         unsafe_allow_html=True)
 else:
-    auth.render_locked_section()
+    auth.render_locked_section("carteira")
 
 # Guarda o estado atual desta página para a página de Exportar reutilizar
 st.session_state["export_dividendos"] = {

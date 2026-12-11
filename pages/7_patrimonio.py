@@ -368,7 +368,7 @@ st.session_state["patrimonio_total"] = patrimonio
 # ── GRÁFICOS (só para subscritores) ───────────────────────────
 _full = auth.has_full_access()
 if not _full:
-    auth.render_locked_section()
+    auth.render_locked_section("patrimonio")
 
 col_pie, col_bar = st.columns(2) if _full else (None, None)
 

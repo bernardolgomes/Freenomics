@@ -482,7 +482,7 @@ if _full:
     st.plotly_chart(fig, use_container_width=True)
     st.caption(L["caption_base100"])
 else:
-    auth.render_locked_section()
+    auth.render_locked_section("simular")
 
 # ── ANÁLISE (só para subscritores) ────────────────────────────
 if _full:

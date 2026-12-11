@@ -391,7 +391,7 @@ st.session_state["export_analise_acao"] = {
 if not auth.has_full_access():
     # Amostra gratuita: só o retorno anual esperado
     st.metric(L["retorno_anual"], f"{retorno_anual*100:.1f}%")
-    auth.render_locked_section()
+    auth.render_locked_section("analise")
     st.stop()
 
 tab_res = pd.DataFrame({

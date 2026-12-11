@@ -217,7 +217,7 @@ if _full:
     # ── INSIGHT ───────────────────────────────────────────────
     st.markdown(f"<div class='insight-box'>{render(txt)}</div>", unsafe_allow_html=True)
 else:
-    auth.render_locked_section()
+    auth.render_locked_section("simular")
 
 # Guarda o estado atual desta página para a página de Exportar reutilizar
 st.session_state["export_simulador"] = {

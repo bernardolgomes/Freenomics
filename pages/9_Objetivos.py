@@ -341,7 +341,7 @@ if _full:
         style_fig(fig, height=400, yaxis_title=L["anos_label"], barmode="group")
         st.plotly_chart(fig, use_container_width=True)
 else:
-    auth.render_locked_section()
+    auth.render_locked_section("objetivos")
 
 # Guarda o estado desta página para a página de Exportar reutilizar
 st.session_state["export_objetivos"] = {
